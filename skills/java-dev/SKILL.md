@@ -32,7 +32,7 @@ WORKFLOW STATE Verification line: `mvn test / gradle test, mvn compile / gradle 
 
 **Phase 5 Tier B additional MCP verifications:**
 - PostgreSQL MCP → Query DB state before/after
-- Database MCP → Query SQL databases for data verification
+- Custom MCP servers → Query external data sources for verification
 
 ### Implementation Rules (Phase 4)
 
