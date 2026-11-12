@@ -9,8 +9,7 @@ paths:
 
 | File | Role |
 |---|---|
-| `shared/development-loop.md` | Scope, authorization, path selection, checks, and completion. |
-| `shared/full-path.md` | Persistent plan and chronicle workflow. |
+| `shared/development-loop.md` | Skill selection, decisions, plan approval, standards, and open points. |
 | `shared/engineering.md` | Language-agnostic code and design rules. |
 | `shared/writing.md` | Plain-language contract for chat and files. |
 | `shared/documentation.md` | Knowledge metadata and lifecycle. |

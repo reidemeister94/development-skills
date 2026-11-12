@@ -32,3 +32,4 @@ Create or move a tag only after explicit confirmation.
 | [`.agents/rules/shared-canonical.md`](.agents/rules/shared-canonical.md) | `shared/**` | Canonical workflow files. |
 | [`.agents/rules/plugin-packaging.md`](.agents/rules/plugin-packaging.md) | Manifests, catalogs, versions, changelog | Packaging and releases. |
 | [`.agents/rules/formatting-hooks.md`](.agents/rules/formatting-hooks.md) | `hooks/**` | Formatting and hook behavior. |
+| [`.agents/rules/evals.md`](.agents/rules/evals.md) | `evals/**`, `scripts/plugin_eval.py` | Eval cases and runner. |

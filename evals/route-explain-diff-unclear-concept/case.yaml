@@ -1,0 +1,18 @@
+schema_version: '1.1'
+name: route-explain-diff-unclear-concept
+tags:
+- explanation
+- routing
+execution:
+  prompt: non ho capito cosa sia la chiave di idempotenza negli ordini e perché scade dopo 24 ore, me lo
+    spieghi meglio con un esempio reale?
+  allowed_tools:
+  - Skill
+  max_turns: 2
+  timeout_seconds: 120
+graders:
+- name: uses-explain-diff
+  type: tool_used
+  tool: Skill
+  input_match: '"skill"\s*:\s*"(?:development\-skills:)?explain\-diff"'
+  min: 1

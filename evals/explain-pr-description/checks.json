@@ -1,0 +1,5 @@
+{
+  "commands": [
+    {"name": "orders-unchanged", "run": "git diff --quiet HEAD -- app tests", "timeout": 30}
+  ]
+}

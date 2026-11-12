@@ -1,8 +1,8 @@
 # Documentation map
 
 - [Guide](GUIDE.md): how the workflow, checks, review, and skills fit together.
-- [Development loop](../shared/development-loop.md): scope, authorization, verification, and completion.
-- [Full path](../shared/full-path.md): plans, chronicles, and independent review.
+- [Development loop](../shared/development-loop.md): skill selection, decisions, plan approval, and open points.
+- [Eval suite](../evals/README.md): cases that show whether a plugin change makes agent work better or worse.
 - [Engineering](../shared/engineering.md): design and implementation principles.
 - [Writing](../shared/writing.md): natural-language guidance.
 - [Documentation](../shared/documentation.md): metadata and document lifecycle.
@@ -12,3 +12,4 @@
 - [Shared contracts](../.agents/rules/shared-canonical.md): changes to shared workflow files.
 - [Packaging](../.agents/rules/plugin-packaging.md): manifests, versions, and distribution.
 - [Formatting hooks](../.agents/rules/formatting-hooks.md): hook behavior and formatter support.
+- [Evals](../.agents/rules/evals.md): eval cases and the eval runner.

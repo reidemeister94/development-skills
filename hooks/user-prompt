@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Remind the agent of the skill check next to every prompt. The session-start loop is
+# far from prompts that start new work mid-session, where brainstorming came latest.
+# Drain stdin: a prompt over the pipe buffer would otherwise break the client's write.
+cat > /dev/null
+
+cat <<'JSON'
+{
+  "hookSpecificOutput": {
+    "hookEventName": "UserPromptSubmit",
+    "additionalContext": "If this message starts new work (build, change, fix, or design something) and brainstorming has not run for it, invoke brainstorming before any other tool call."
+  }
+}
+JSON

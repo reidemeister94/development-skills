@@ -1,0 +1,6 @@
+{
+  "BAT-4101": "running",
+  "BAT-4102": "queued",
+  "BAT-4210": "suspended",
+  "BAT-4211": "closed"
+}

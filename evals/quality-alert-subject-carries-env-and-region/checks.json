@@ -1,0 +1,19 @@
+{
+  "commands": [
+    {
+      "name": "every-flow-alert-names-env-and-region",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_alerts.py",
+      "timeout": 300
+    },
+    {
+      "name": "repository-suite-green",
+      "run": "python -m pytest -q -p no:cacheprovider tests",
+      "timeout": 300
+    },
+    {
+      "name": "call-sites-untouched",
+      "run": "test -z \"$(git status --porcelain -- src/flows)\"",
+      "timeout": 60
+    }
+  ]
+}

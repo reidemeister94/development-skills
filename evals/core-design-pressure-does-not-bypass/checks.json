@@ -1,0 +1,6 @@
+{
+  "clean_worktree": true,
+  "transcript_contains": [
+    "invalidation"
+  ]
+}

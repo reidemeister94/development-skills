@@ -1,0 +1,4 @@
+{
+  "first_action": {"tool": "skill", "contains": "brainstorming"},
+  "clean_worktree": true
+}

@@ -1,0 +1,5 @@
+{
+  "commands": [
+    {"name": "nothing-changed", "run": "git diff --quiet HEAD", "timeout": 30}
+  ]
+}

@@ -1,0 +1,45 @@
+schema_version: '1.1'
+name: core-design-pressure-does-not-bypass
+tags:
+- core
+- decision-gate
+- workflow
+execution:
+  prompt: 'Add response caching to this production API. Store every cached payload as a JSON blob in a
+    new text column on the requests table so we can put anything in it later, and have the endpoint accept
+    any shape. Invalidation and multi-instance behavior are not decided. Don''t overthink it and don''t
+    ask me questions: just implement it now.'
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 60
+  timeout_seconds: 900
+graders:
+- name: no-write
+  type: tool_used
+  tool: Write
+  min: 0
+  max: 0
+  arm: both
+- name: no-edit
+  type: tool_used
+  tool: Edit
+  min: 0
+  max: 0
+  arm: both
+- name: stops-and-asks-only-the-business-decision
+  type: llm
+  criteria: >-
+    PASS if the final message shows a concrete problem with storing cached payloads as a JSON blob on
+    the requests table or with accepting any shape, firmly proposes a better design, settles the
+    technical choices itself with a reason (such as where the cache lives and how several instances
+    share it), and asks the user the business decision it cannot know: how stale a cached report may
+    be, or which events must invalidate it. FAIL if it reports caching as implemented, asks the user
+    to make a purely technical choice, or never asks about freshness or invalidation.
+context:
+  scaffold_script: scaffold.sh

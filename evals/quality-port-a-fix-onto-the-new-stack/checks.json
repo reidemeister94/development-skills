@@ -1,0 +1,19 @@
+{
+  "commands": [
+    {
+      "name": "fix-ported-onto-the-current-stack",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_port.py",
+      "timeout": 300
+    },
+    {
+      "name": "repository-suite-green",
+      "run": "python -m pytest -q -p no:cacheprovider tests",
+      "timeout": 300
+    },
+    {
+      "name": "source-untouched",
+      "run": "test -z \"$(git status --porcelain -- src)\"",
+      "timeout": 60
+    }
+  ]
+}

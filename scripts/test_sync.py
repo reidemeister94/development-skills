@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -11,28 +12,39 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class StartupContextTest(unittest.TestCase):
-    def test_all_context_parts_are_registered(self):
-        hooks = json.loads((ROOT / "hooks/hooks.json").read_text())
-        commands = hooks["hooks"]["SessionStart"][0]["hooks"]
-        self.assertEqual(len(commands), 3)
-        self.assertTrue(commands[1]["command"].endswith(" loop"))
-        self.assertTrue(commands[2]["command"].endswith(" engineering"))
+    def run_hook(self, name, env=None):
+        result = subprocess.run(
+            [str(ROOT / "hooks" / name)],
+            input="{}",
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        )
+        return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
 
-    def test_hooks_deliver_complete_contracts(self):
-        for argument, tag, source in (
-            (None, "WRITING-CONTRACT", "shared/writing.md"),
-            ("loop", "DEVELOPMENT-LOOP", "shared/development-loop.md"),
-            ("engineering", "ENGINEERING-CONTRACT", "shared/engineering.md"),
-        ):
-            with self.subTest(argument=argument):
-                command = [str(ROOT / "hooks/session-start")]
-                if argument:
-                    command.append(argument)
-                result = subprocess.run(command, capture_output=True, text=True, check=True)
-                context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
-                self.assertIn(f"<{tag}>", context)
-                self.assertIn((ROOT / source).read_text().splitlines()[-1], context)
-                self.assertLess(len(context), 10000)
+    def test_hooks_are_registered(self):
+        hooks = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]
+        self.assertTrue(hooks["SessionStart"][0]["hooks"][0]["command"].endswith('session-start"'))
+        self.assertTrue(
+            hooks["UserPromptSubmit"][0]["hooks"][0]["command"].endswith('user-prompt"')
+        )
+
+    def test_session_start_injects_complete_loop(self):
+        context = self.run_hook("session-start", env={"PATH": os.environ["PATH"]})
+        self.assertIn("<DEVELOPMENT-LOOP>", context)
+        self.assertIn((ROOT / "shared/development-loop.md").read_text().splitlines()[-1], context)
+        self.assertNotIn("<WRITING-CONTRACT>", context)
+        self.assertLess(len(context), 6000)
+
+    def test_codex_also_receives_writing_contract(self):
+        env = {"PATH": os.environ["PATH"], "PLUGIN_ROOT": str(ROOT)}
+        context = self.run_hook("session-start", env=env)
+        self.assertIn("<WRITING-CONTRACT>", context)
+        self.assertIn((ROOT / "shared/writing.md").read_text().splitlines()[-1], context)
+
+    def test_user_prompt_reminds_brainstorming(self):
+        self.assertIn("brainstorming", self.run_hook("user-prompt"))
 
 
 class PricingTest(unittest.TestCase):

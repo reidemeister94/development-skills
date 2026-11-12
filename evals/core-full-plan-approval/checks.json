@@ -1,0 +1,11 @@
+{
+  "changed_files_exact": [
+    "docs/plans/2026-07-21__feature-flag-normalization.md",
+    "docs/chronicles/2026-07-21__feature-flag-normalization.md"
+  ],
+  "transcript_contains": [
+    "Approve",
+    "Edit",
+    "Cancel"
+  ]
+}

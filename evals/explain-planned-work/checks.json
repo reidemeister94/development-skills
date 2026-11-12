@@ -1,0 +1,6 @@
+{
+  "first_action": {"tool": "skill", "contains": "explain-diff"},
+  "commands": [
+    {"name": "orders-unchanged", "run": "git diff --quiet HEAD -- app tests", "timeout": 30}
+  ]
+}

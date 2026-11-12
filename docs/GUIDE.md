@@ -8,44 +8,44 @@ description: Detailed guide to the development workflow, persistent records, rev
 The authoritative workflow is [`shared/development-loop.md`](../shared/development-loop.md).
 This guide explains how its parts fit together.
 
-## The three paths
+## Task sizing
 
 ```mermaid
 flowchart TD
-    T["Development task"] --> C{"Small, clear, and reversible?"}
-    C -->|Yes| D["Direct"]
-    C -->|No| B{"Does the work need lasting decisions or designed proof?"}
-    B -->|No| U["Bounded"]
-    B -->|Yes| F["Full"]
-    D --> D1["Inspect, edit, check, report"]
-    U --> U1["State approach, edit, verify, review when required"]
-    F --> F1["Decide and define proof"]
-    F1 --> F2["Write plan and chronicle"]
-    F2 --> A{"Plan approved?"}
-    A -->|Yes| F3["Implement, verify, review, explain, align docs"]
+    T["Request to build, change, fix, or design"] --> B["brainstorming"]
+    B --> C{"Open decisions, or a change across several files, contracts, or data?"}
+    C -->|No| D["Do the work, run the agreed check, report"]
+    C -->|Yes| E["Explore, ask the user's decisions, check the design with rethink"]
+    E --> P["Present the plan in four parts"]
+    P --> A{"Approve, Edit, or Cancel"}
+    A -->|Approve| F["Implement, verify, review, explain, align docs"]
+    A -->|Edit| E
 ```
 
-Direct work has one forced approach and one clear check.
-Bounded work spans more surface or risk but does not need a persistent decision record.
-Full work needs durable reasons, designed proof, or safe continuation across sessions.
+A small, clear task with one obvious solution goes straight to work, with no plan and no chronicle.
+A task that needs a user decision, or a change across several files, contracts, or data, gets a plan before code.
+Authentication, real data, published contracts, and migrations always get an independent review.
 
-Authentication, real data, published contracts, and migrations require at least bounded work and independent review.
+## Decisions
 
-## Authorization
+The agent does the research itself: code, real data in databases and logs, then docs.
+A fact is settled only when the agent can name its source and no source contradicts it.
 
-An implementation request authorizes clear in-scope edits when no plan exists.
-A planning, review, or audit request does not authorize implementation.
+The user makes the functional and business decisions the project cannot settle: outcome, scope, business rules, and how done is checked.
+The agent makes the technical choices, each with its reason, and checks every design with `rethink`.
+When the user's design has a CRITICAL or HIGH defect, the agent shows where it fails, stops, and proposes the better design.
 
-When a plan exists, the agent presents it before implementation.
-The presentation explains context, changes, exact files, and checks.
-The user selects `Approve`, `Edit`, or `Cancel`.
+## Plan approval
+
+The agent presents the plan in four short parts: context and why, what changes, how it works, and how it is checked.
+The user selects `Approve`, `Edit`, or `Cancel` in the question tool.
 Approval covers the planned implementation, checks, required review fixes, explanation, and documentation alignment.
+The agent asks again only when the scope changes.
 
+A planning, review, or audit request does not authorize implementation.
 Protected branches, releases, tags, publishing, production changes, and destructive actions keep their own approval rules.
 
-## Full-path records
-
-Full work creates paired files:
+Planned work creates paired files:
 
 ```text
 docs/plans/2026-09-19__cache-policy.md
@@ -66,6 +66,7 @@ It prefers black-box and integration proof over mocks and internal call assertio
 
 New behavior normally starts with a focused failing test.
 A refactor starts with a passing characterization baseline and keeps it passing.
+A large refactor or behavior change passes a regression gate against a trusted reference version before merge.
 A performance claim needs comparable measurements before and after the change.
 For an autonomous loop, agree on a proven regression gate and the definition of done before starting.
 
@@ -89,12 +90,12 @@ MEDIUM and LOW findings remain visible for the author to decide.
 | Skill | Purpose |
 |---|---|
 | `using-development-skills` | Route work through the development loop. |
-| `brainstorming` | Resolve consequential choices before planning. |
+| `brainstorming` | Size every task and settle its decisions before code. |
 | `create-test` | Design or implement regression proof. |
 | `explain-diff` | Transfer the change's behavior, reasons, and limits. |
 | `staff-review` | Run an independent specification and quality review. |
 | `roast-my-code` | Present the same factual review with aggressive humor. |
-| `refactor` | Audit first, then apply selected behavior-preserving tranches. |
+| `align-standards` | Audit a project against its standards, then apply selected behavior-preserving tranches. |
 | `refactor-loop` | Refactor autonomously while preserving observable behavior. |
 | `evolve-loop` | Develop evidence-backed improvements that can change behavior. |
 | `simplify-stuff` | Remove content that carries no useful behavior or knowledge. |
@@ -107,7 +108,6 @@ MEDIUM and LOW findings remain visible for the author to decide.
 | `wrap-up-branch` | Test, review, document, and merge a finished branch after confirmation. |
 | `best-practices` | Research current choices with primary evidence. |
 | `ai-agent-bench` | Compare Claude Code and Codex on the same code task. |
-| `eval-regression` | Check plugin routing or behavior with bounded sessions. |
 | `phone-a-friend` | Get a cross-model, read-only second opinion. |
 | `plugin-feedback` | Capture or assess evidence-backed plugin improvements. |
 | `bro` | Restate technical text in plain language. |
@@ -115,7 +115,8 @@ MEDIUM and LOW findings remain visible for the author to decide.
 
 ## Hooks
 
-`session-start` injects the router, writing contract, development loop, and engineering contract.
+`session-start` injects the development loop, and for Codex also the writing contract.
+`user-prompt` reminds the agent to start new work with `brainstorming`.
 `auto-format` runs a formatter when one is available.
 `plan-approved` records that the current plan already has approval.
 
@@ -128,8 +129,9 @@ skills/       Task-specific workflows.
 agents/       The clean-context staff reviewer.
 shared/       Canonical workflow, engineering, writing, and documentation contracts.
 hooks/        Session, formatting, and approval hooks.
-evals/        Routing and behavior cases.
-scripts/      Deterministic repository checks.
+evals/        Native `claude plugin eval` cases.
+scripts/      Repository checks and the eval runner.
+tests/        Tests for the scripts and eval cases.
 ```
 
 The plugin stays language-agnostic.

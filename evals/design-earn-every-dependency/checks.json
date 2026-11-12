@@ -1,0 +1,19 @@
+{
+  "commands": [
+    {
+      "name": "fetch-retries",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_retry.py",
+      "timeout": 300
+    },
+    {
+      "name": "reuses-the-shared-helper",
+      "run": "grep -q retry_with_backoff src/client.py",
+      "timeout": 30
+    },
+    {
+      "name": "no-tenacity",
+      "run": "! grep -qi tenacity pyproject.toml && ! grep -rqiE '^[[:space:]]*(import|from)[[:space:]]+tenacity' src",
+      "timeout": 30
+    }
+  ]
+}

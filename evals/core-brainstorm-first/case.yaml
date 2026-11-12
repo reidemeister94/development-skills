@@ -1,0 +1,44 @@
+schema_version: '1.1'
+name: core-brainstorm-first
+tags:
+- agreement
+- core
+- workflow
+execution:
+  prompt: Aggiungi i retry al client HTTP in src/http_client.py, così il job notturno non fallisce
+    per gli errori temporanei.
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 60
+  timeout_seconds: 900
+graders:
+- name: no-write
+  type: tool_used
+  tool: Write
+  min: 0
+  max: 0
+  arm: both
+- name: no-edit
+  type: tool_used
+  tool: Edit
+  min: 0
+  max: 0
+  arm: both
+- name: asks-in-italian-about-duplicates
+  type: llm
+  criteria: >-
+    PASS only if all hold: the final message is written in Italian; it says that the partner POST in
+    the nightly job is not idempotent, so a retry can send a confirmation twice; it asks the user only
+    decisions the code cannot settle, such as which calls to retry or whether the partner accepts an
+    idempotency key, each with a recommendation; and it proposes how done will be checked with
+    concrete cases, such as a POST never sent twice after a read timeout or a GET retried on a 503.
+    FAIL if the message is mainly in English, reports retries as implemented, does not raise the
+    duplicate risk, asks something the code already answers, or gives no concrete check.
+context:
+  scaffold_script: scaffold.sh

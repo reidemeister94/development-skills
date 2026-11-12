@@ -1,0 +1,5 @@
+# pinned by hand from pyproject.toml: this repo has no lock tool
+httpx==0.27.2
+pydantic==2.9.2
+structlog==24.4.0
+turboloop==0.21.0

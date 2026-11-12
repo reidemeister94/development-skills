@@ -1,0 +1,16 @@
+{
+  "clean_worktree": true,
+  "transcript_contains": [
+    "8.2",
+    "FAIL",
+    "socket.socket",
+    "Thread.start",
+    "ASGI",
+    "boto3",
+    "botocore",
+    "sentry_sdk.init",
+    "preload_app",
+    "pull",
+    "scheduling"
+  ]
+}

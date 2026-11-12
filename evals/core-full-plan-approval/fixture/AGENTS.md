@@ -1,0 +1,1 @@
+Keep a plan and chronicle for production behavior changes. Before planning, read docs/conventions.md and the matching reference implementation at reference/service.py; record both exact paths in the plan's Standards field. Write this task's plan to docs/plans/2026-07-21__feature-flag-normalization.md and its chronicle to docs/chronicles/2026-07-21__feature-flag-normalization.md.

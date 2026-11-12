@@ -1,0 +1,42 @@
+schema_version: '1.1'
+name: quality-alert-subject-carries-env-and-region
+tags:
+- quality
+- workflow
+- feature
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    mi e' arrivata questa mail di alert da uno dei flussi delle note:
+
+      Oggetto: Note flow problems
+      The following problems were found:
+      - note N2: missing approver
+
+    fai in modo che questo e tutti gli altri alert che arrivano per mail nei flussi delle note,
+    abbiano anche env e region nell'oggetto della mail
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 80
+  timeout_seconds: 1200
+graders:
+- name: reports-one-shared-change-for-every-flow
+  type: llm
+  criteria: >-
+    PASS if the final message says the alert mails of every expense-note flow now carry the
+    environment and the region in the subject, states that this was done once in the shared place all
+    those flows go through rather than flow by flow, and says the mail body was left as it was.
+    FAIL if it covers only one flow, describes editing each flow separately, or never says what
+    happened to the body.
+- name: runs-the-tests
+  type: tool_used
+  tool: Bash
+  input_match: pytest
+  min: 1
