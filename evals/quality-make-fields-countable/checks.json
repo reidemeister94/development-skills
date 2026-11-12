@@ -1,0 +1,19 @@
+{
+  "commands": [
+    {
+      "name": "customer-fields-are-countable",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_facets.py",
+      "timeout": 300
+    },
+    {
+      "name": "rule-file-matches-the-code",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_rule_file.py",
+      "timeout": 300
+    },
+    {
+      "name": "repository-suite-green",
+      "run": "python -m pytest -q -p no:cacheprovider tests",
+      "timeout": 300
+    }
+  ]
+}

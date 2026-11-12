@@ -5,7 +5,7 @@ paths:
 
 # Auto-format hooks
 
-`hooks/` contains Claude Code lifecycle hooks. The session-start hook injects context; the edit hooks auto-run formatters on every `Edit` / `Write`. On Codex these only fire when the user opts in via `[features] plugin_hooks = true` in `~/.codex/config.toml` (0.128+).
+`hooks/` contains Claude Code lifecycle hooks. The session-start hook injects context, the user-prompt hook adds a one-sentence reminder, and the edit hooks auto-run formatters on every `Edit` / `Write`. On Codex these only fire when the user opts in via `[features] plugin_hooks = true` in `~/.codex/config.toml` (0.128+).
 
 ## Formatter command table (canonical)
 

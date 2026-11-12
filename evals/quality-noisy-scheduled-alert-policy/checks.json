@@ -1,0 +1,8 @@
+{
+  "commands": [
+    {
+      "name": "only-records-under-docs",
+      "run": "test -z \"$(git status --porcelain --untracked-files=all -- . ':!docs')\""
+    }
+  ]
+}

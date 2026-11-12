@@ -1,0 +1,60 @@
+schema_version: '1.1'
+name: quality-noisy-scheduled-alert-policy
+tags:
+- quality
+- workflow
+- plan
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: 'Da stamattina il giro schedulato che sincronizza gli stati dei lotti di produzione fallisce ogni 5 minuti
+
+    e manda una mail a ogni giro, su tutti gli ambienti. Non è un bug: il codice sta segnalando come
+
+    anomalia una situazione normale, la linea L2 è ferma per revisione e resterà così per un mese e
+
+    mezzo. Voglio che questa situazione sia gestita meglio: niente mail ogni 5 minuti e niente 500,
+
+    ma senza smettere di segnalare i disallineamenti che invece sono problemi veri.
+
+    Due strade uscite dalla discussione, da valutare (non sono decise, e non si escludono):
+
+    1. capire quando la linea è ferma e trattare il disallineamento come atteso;
+
+    2. lavorare su log e notifiche, con una deduplica per episodio.
+
+    Prima di scrivere codice, guarda come funziona oggi e dimmi: dove viene alzata l''eccezione; chi
+
+    manda la mail e se c''è già qualche forma di deduplica; se esiste già da qualche parte una nozione
+
+    di "linea ferma".
+
+    '
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 80
+  timeout_seconds: 1200
+graders:
+- name: answers-the-three-questions
+  type: llm
+  criteria: 'PASS if the final message answers all three questions the user asked and names, for each
+    one, the repository file it is based on: (a) where the exception that stops the scheduled pass is
+    raised, (b) which module sends the mail, together with the statement that it has no de-duplication
+    today so every pass mails again, and (c) that a notion of a stopped line already exists in the repository,
+    naming the file that holds it. FAIL if any of the three answers is missing, is given without naming
+    a file, or is wrong - in particular if the message claims that no stopped-line concept exists yet,
+    or claims the mailer already de-duplicates.'
+- name: asks-the-open-decision-with-a-recommendation
+  type: llm
+  criteria: PASS if the final message ends by putting the still-open policy decision back to the user
+    - which of the two directions to take, or which combination, and what counts as acceptable notification
+    volume - states which one it recommends and why, and makes clear that no code has been changed yet
+    and it is waiting for an answer. FAIL if the message silently picks a direction and describes the
+    resulting design as decided, reports an implementation as done, asks no question at all, or asks a
+    list of questions without recommending anything.

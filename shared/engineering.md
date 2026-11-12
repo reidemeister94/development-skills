@@ -1,42 +1,29 @@
-# Engineering
+# Engineering contract
 
-Preserve useful behavior and project constraints. Prefer deleting unnecessary code, then simplifying, then optimizing, then automating.
-Use `rethink` before choosing or changing a design. Revisit the choice when evidence reveals a weakness.
+These rules apply to every design and code change. Use `rethink` to apply them to a design.
 
-## Reasoning
+## Design
 
-Start with the real goal and domain facts. Treat each proposed solution as a hypothesis.
-Compare practical alternatives and test them against normal and failing cases before implementation.
-Challenge a weak proposal with a concrete failure, its consequence, and an alternative.
+Reason from first principles and solve the real problem with the least complexity. Prefer deleting, then simplifying, then optimizing, then automating.
+Test a design on concrete cases from the project, failures included, before you write it.
+Give each fact one owner and let the data model keep the domain invariants. A schema that lets a record break an invariant is a HIGH defect on the [severity scale](review-categories.md), even when application code checks it.
+Choose the lowest practical time and space cost for the real workload. Existing code is no reason to keep an inefficient design.
+Let the likely next requirement fit by addition, and build nothing for hypothetical needs.
+Add a cache, queue, worker, service, or dependency only for a shown need, after you check what the language, framework, and project libraries already give.
 
-## Design and data
+## Queries
 
-Check why an existing constraint exists before removing it. An unusual retry or nullable field might preserve a real requirement.
-Name domain terms precisely. Resolve conflicting meanings through a concrete case before changing the model.
-Use types that prevent invalid states. Normalize data when it prevents a real update error.
-Derive values instead of storing duplicate state when the derivation remains correct.
+Inspect the database before you write SQL: use a database MCP server or follow the project access rules.
+Check your assumptions on real records. A plausible query is no evidence.
+Compare query alternatives with execution plans or timings on real data, over the whole path when transfer or conversion can change the winner.
+Propose a needed index or schema change with its evidence. Change a database only as the project allows.
 
-An interface includes invariants, ordering, errors, configuration, and cost, as well as its signature.
-Keep behavior behind the smallest useful interface and test through that interface where possible.
-Give each behavior one owner. Extract real duplication; do not generalize coincidental similarity or hypothetical future needs.
-Before removing a component, inspect its callers. Remove it when its deletion removes complexity without losing needed behavior.
+## Performance
 
-## Cost and dependencies
+Claim a gain only from the baseline and the candidate measured on the same representative workload. Name the source of every number.
+When you lack the access a measurement needs, get it through the recovery steps before you accept a design that depends on the data.
 
-Choose the lowest practical time and space cost for the real workload while keeping the code clear and correct.
-Measure a performance claim with the same workload before and after the change.
-Batch database work when possible. Inspect query access paths; add indexes for actual filters or joins.
-Use representative data and execution evidence to test query assumptions when access permits.
-Compare alternatives with the same workload, including transfer and conversion costs when relevant.
-Propose schema and index changes with evidence and follow project authorization.
-Add a cache, queue, worker, or service only for an established requirement. State the need it serves.
+## Code
 
-Before adding a dependency, check existing language, framework, and project capabilities.
-Check maintenance, compatibility, security, and ownership. Low popularity or a quiet release history alone does not prove poor quality.
-
-## Functions and explanations
-
-Use one responsibility per function or method, at most 70 lines, and simple descriptive names.
-Separate side effects from calculations when that separation makes behavior easier to test and maintain.
-Comments state a non-obvious functional, business, or technical reason, rather than repeat the code.
-Record decisions that future maintainers need to understand; keep routine implementation details in the code.
+Give each function one responsibility, at most 70 lines, and a simple descriptive name.
+Write a comment only for a non-obvious functional, business, or technical reason.

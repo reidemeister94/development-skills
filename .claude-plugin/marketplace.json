@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "development-skills",
-      "description": "Language-agnostic development workflows with direct, bounded, and full paths, persistent decisions, focused proof, and independent review",
-      "version": "0.11.2",
+      "description": "Language-agnostic development workflows with brainstorming-first sizing, persistent decisions, focused proof, and independent review",
+      "version": "0.12.0",
       "source": "./"
     }
   ]

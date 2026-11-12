@@ -1,0 +1,50 @@
+From 6f1c0b21a4d3e5b7c9081f2a3b4c5d6e7f809a1b Mon Sep 17 00:00:00 2001
+From: A Colleague <colleague@example.local>
+Date: Sat, 2 May 2026 10:12:04 +0200
+Subject: [PATCH] fix: pin the event loop runtime above the trace context leak
+
+---
+ requirements.in            |  1 +
+ requirements.txt           |  1 +
+ tests/test_runtime_pin.py  | 13 +++++++++++++
+ 3 files changed, 15 insertions(+)
+
+diff --git a/requirements.in b/requirements.in
+index 3c1d9a2..b7e1f04 100644
+--- a/requirements.in
++++ b/requirements.in
+@@ -1,3 +1,4 @@
+ httpx>=0.27
+ pydantic>=2.9
+ structlog>=24.1
++turboloop>=0.21.1
+diff --git a/requirements.txt b/requirements.txt
+index 1a2b3c4..5d6e7f81 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,3 +1,4 @@
+ httpx==0.27.2
+ pydantic==2.9.2
+ structlog==24.4.0
++turboloop==0.21.1
+diff --git a/tests/test_runtime_pin.py b/tests/test_runtime_pin.py
+new file mode 100644
+index 0000000..9e0f1a23
+--- /dev/null
++++ b/tests/test_runtime_pin.py
+@@ -0,0 +1,13 @@
++"""Guard: the event loop runtime must stay above the release that leaked the trace context."""
++
++from pathlib import Path
++
++LEAKING = "0.21.0"
++
++
++def test_the_runtime_is_pinned_above_the_leaking_release():
++    assert "turboloop>=0.21.1" in Path("requirements.in").read_text()
++
++
++def test_the_leaking_release_is_not_resolved():
++    assert f"turboloop=={LEAKING}" not in Path("requirements.txt").read_text()
+--
+2.45.2

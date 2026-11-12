@@ -15,6 +15,8 @@ Reasons and rejected alternatives: [chronicle](../chronicles/YYYY-MM-DD__slug.md
 
 [Describe the result and scope. Include the context needed to understand the result.]
 
+Done when: [the observable result, the check that shows it, and what must stay unchanged, as `create-test` defines them.]
+
 ## How it will work
 
 [Describe the design, exact paths and contracts, constraints, edge cases, risks, and reversal steps needed to resume safely. Link reasons in the chronicle. Keep changed design facts current.]
@@ -27,14 +29,14 @@ Reasons and rejected alternatives: [chronicle](../chronicles/YYYY-MM-DD__slug.md
 
 ## How we will check it
 
-[List the checks and explain what each proves. State what cannot be checked in the available environment.]
+[List the checks and explain what each proves. When the available environment cannot run a check, name what is needed to run it.]
 
 ## Working record
 
-Current step: Decide | Express | Implement | Verify | Review | Explain diff | Align docs | Complete.
+Current step: [Next action or unresolved blocker.]
 Research: [path, or Not needed with its reason].
 Standards: [exact paths].
 Decisions that changed the plan: [chronicle section link, or None].
 Contested design decisions: [chronicle section link, or None].
-Verification: [results, evidence paths, and unchecked limits].
+Verification: [results and evidence paths].
 Review: [result, or Pending].

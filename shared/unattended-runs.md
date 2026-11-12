@@ -1,6 +1,6 @@
 # Unattended runs
 
-The loop skills follow the [development loop](development-loop.md), with permission to commit their verified changes on their own branch.
+The loop skills and `align-standards` convergence follow the [development loop](development-loop.md), with permission to commit their verified changes on their own branch.
 Keep unrelated changes out of those commits. Never push, merge, or write to production.
 
 Agree on the result and verification before starting autonomous work. Continue while useful work can advance within that agreement.

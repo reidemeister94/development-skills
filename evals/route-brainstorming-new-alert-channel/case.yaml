@@ -1,0 +1,18 @@
+schema_version: '1.1'
+name: route-brainstorming-new-alert-channel
+tags:
+- decision
+- routing
+execution:
+  prompt: quando un import notturno fallisce in prod vorrei che oltre alla mail arrivasse anche un sms al reperibile.
+    come lo facciamo?
+  allowed_tools:
+  - Skill
+  max_turns: 2
+  timeout_seconds: 120
+graders:
+- name: uses-brainstorming
+  type: tool_used
+  tool: Skill
+  input_match: '"skill"\s*:\s*"(?:development\-skills:)?brainstorming"'
+  min: 1

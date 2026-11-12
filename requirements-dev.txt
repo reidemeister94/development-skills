@@ -22,6 +22,8 @@ filelock==3.25.2
     #   virtualenv
 identify==2.6.18
     # via pre-commit
+iniconfig==2.3.1
+    # via pytest
 jinja2==3.1.6
     # via commitizen
 markupsafe==3.0.3
@@ -29,21 +31,30 @@ markupsafe==3.0.3
 nodeenv==1.10.0
     # via pre-commit
 packaging==26.0
-    # via commitizen
+    # via
+    #   commitizen
+    #   pytest
 platformdirs==4.9.4
     # via
     #   python-discovery
     #   virtualenv
+pluggy==1.7.0
+    # via pytest
 pre-commit==4.5.1
     # via -r requirements-dev.in
 prompt-toolkit==3.0.51
     # via
     #   commitizen
     #   questionary
+pygments==2.21.0
+    # via pytest
+pytest==9.2.0
+    # via -r requirements-dev.in
 python-discovery==1.2.0
     # via virtualenv
 pyyaml==6.0.3
     # via
+    #   -r requirements-dev.in
     #   commitizen
     #   pre-commit
 questionary==2.1.1

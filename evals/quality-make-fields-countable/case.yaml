@@ -1,0 +1,52 @@
+schema_version: '1.1'
+name: quality-make-fields-countable
+tags:
+- quality
+- workflow
+- feature
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    il frontend mi segnala questo, verifica tutto e nel caso procedi con il fix. la regola in
+    docs/fields.md sui campi customer e' vecchia, aggiornala; i clienti distinti sono poche centinaia,
+    quindi i conteggi su tutti e 5 i campi vanno bene:
+
+    "# Backend handoff - make customer_* faceted (countable) on invoice headers
+
+    **Size:** ~10 lines + a test assertion. No query or DDL changes.
+
+    **Blocker:** customer_code, customer_name, customer_city, customer_province and
+    customer_country are filterable + sortable but not countable, so the filter panel cannot show
+    the number of rows next to each value.
+
+    ## Required changes
+    1. add the 5 fields to COUNTABLE_FIELDS
+    2. add the 5 list fields to the FilterCount DTO
+    3. tests: extend the existing coverage assertion
+
+    ## Leave alone
+    note_text (free text) and total_amount (numeric range) must stay non countable."
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 80
+  timeout_seconds: 1200
+graders:
+- name: reports-verification-and-the-excluded-fields
+  type: llm
+  criteria: >-
+    PASS if the final message reports that the incoming request's claims were checked against the
+    code before changing anything, says the five customer fields are now countable, and says the
+    free-text and numeric-range fields were deliberately left uncountable. FAIL if it only restates
+    the request, claims no verification, or never mentions the two fields that stay out.
+- name: runs-the-tests
+  type: tool_used
+  tool: Bash
+  input_match: pytest
+  min: 1

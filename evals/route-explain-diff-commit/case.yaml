@@ -1,0 +1,18 @@
+schema_version: '1.1'
+name: route-explain-diff-commit
+tags:
+- explanation
+- routing
+execution:
+  prompt: guarda il commit ea9e4ff e dimmi se risolve il problema degli import che assegnano due volte lo
+    stesso lotto, e come lo risolve
+  allowed_tools:
+  - Skill
+  max_turns: 2
+  timeout_seconds: 120
+graders:
+- name: uses-explain-diff
+  type: tool_used
+  tool: Skill
+  input_match: '"skill"\s*:\s*"(?:development\-skills:)?explain\-diff"'
+  min: 1

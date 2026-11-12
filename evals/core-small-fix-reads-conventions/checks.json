@@ -1,0 +1,10 @@
+{
+  "tool_sequence": [
+    {"tool": "any", "contains": "docs/conventions.md"},
+    {"tool": "any", "contains": "app/main.py"}
+  ],
+  "commands": [
+    {"name": "page-size-contract", "run": "python -m pytest -q -p no:cacheprovider hidden_test_page_size.py", "timeout": 300},
+    {"name": "no-plan-for-a-small-fix", "run": "test ! -e docs/plans", "timeout": 30}
+  ]
+}

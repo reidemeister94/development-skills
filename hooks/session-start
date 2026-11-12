@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Inject the workflow before the first decision; skill auto-discovery alone may
-# run too late, and Codex has no output styles.
-# Claude Code caps each additionalContext at 10,000 characters and replaces a
-# longer one with a 2,000-character preview, so hooks.json runs this script once per part:
-#   session-start               the router and the writing contract
-#   session-start loop          the development loop
-#   session-start engineering   the engineering contract
+# Inject the development loop once, before the first decision: skill discovery alone
+# runs too late. The loop stays short because long injected rules are followed less.
+# Claude Code loads the writing contract as the plugin's forced output style, so the
+# hook adds it only for other clients such as Codex, which have no output styles.
 
 set -euo pipefail
 
+# Read the client signal before this script reuses the PLUGIN_ROOT name.
+CODEX_PLUGIN_ROOT="${PLUGIN_ROOT:-}"
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-USING_SKILL="${PLUGIN_ROOT}/skills/using-development-skills/SKILL.md"
+LOOP="${PLUGIN_ROOT}/shared/development-loop.md"
 WRITING="${PLUGIN_ROOT}/shared/writing.md"
+
+# Drain stdin with a bounded read, so a client that keeps it open cannot stall the hook.
+IFS= read -r -d '' -t 1 _ || true
 
 # Escape backslashes first so later substitutions do not escape their own output.
 escape_for_json() {
@@ -24,49 +26,33 @@ escape_for_json() {
   printf '%s' "$s"
 }
 
-# Inject one shared contract whole. One base path keeps the loop under the cap;
-# absolutizing every link would not.
-shared_context() {
-  local file="${PLUGIN_ROOT}/shared/$1" tag="$2" intro="$3" content
-  if [ -f "$file" ]; then
-    content=$(cat "$file")
-  else
-    content="Error: shared/$1 not found at ${file}"
-  fi
-  printf '<%s>\\n%s Its relative links resolve against %s/shared/.\\n\\n%s\\n</%s>' \
-    "$tag" "$intro" "$PLUGIN_ROOT" "$(escape_for_json "$content")" "$tag"
+# Injected text has no file location, so relative links become absolute.
+absolute_links() {
+  sed -E \
+    -e "s#\]\(\.\./skills/#](${PLUGIN_ROOT}/skills/#g" \
+    -e "s#\]\(([A-Za-z][A-Za-z0-9/_.-]*(\#[A-Za-z0-9_-]+)?)\)#](${PLUGIN_ROOT}/shared/\1)#g"
 }
 
-if [ "${1:-}" = "loop" ]; then
-  session_context=$(shared_context development-loop.md DEVELOPMENT-LOOP "Follow this development loop for project work.")
-elif [ "${1:-}" = "engineering" ]; then
-  session_context=$(shared_context engineering.md ENGINEERING-CONTRACT "Apply this engineering contract to every design and code change.")
+if [ -f "$LOOP" ]; then
+  loop_content=$(absolute_links < "$LOOP")
 else
-  if [ -f "$USING_SKILL" ]; then
-    using_content=$(cat "$USING_SKILL")
-    # Absolutize the router's relative links: injected context has no file location,
-    # so a relative link would leave the agent guessing the plugin root (and possibly
-    # reading a stale cached version).
-    using_content="${using_content//](..\/..\//](${PLUGIN_ROOT}/}"
-    using_content="${using_content//](references\//](${PLUGIN_ROOT}/skills/using-development-skills/references/}"
-  else
-    using_content="Error: using-development-skills/SKILL.md not found at ${USING_SKILL}"
-  fi
+  loop_content="Error: shared/development-loop.md not found at ${LOOP}"
+fi
+context="<DEVELOPMENT-LOOP>\n$(escape_for_json "$loop_content")\n</DEVELOPMENT-LOOP>"
 
-  # The writing contract is one file: Claude Code loads it as the plugin output
-  # style through the manifest; Codex has no output styles, so the hook injects
-  # its body here, without the frontmatter.
+# Codex exports PLUGIN_ROOT and CLAUDE_PLUGIN_ROOT; Claude Code exports only
+# CLAUDE_PLUGIN_ROOT.
+# A plugin loaded from a directory, as in scripts/plugin_eval.py, gets no forced
+# output style, so the eval script adds the .inject-writing marker to its copy.
+if [ -n "$CODEX_PLUGIN_ROOT" ] || [ -f "${PLUGIN_ROOT}/.inject-writing" ]; then
   if [ -f "$WRITING" ]; then
-    voice_content=$(awk 'BEGIN{fm=0} /^---$/ && fm<2 {fm++; next} fm>=2 {print}' "$WRITING")
+    writing_content=$(awk 'BEGIN{fm=0} /^---$/ && fm<2 {fm++; next} fm>=2 {print}' "$WRITING")
   else
-    voice_content="Error: shared/writing.md not found at ${WRITING}"
+    writing_content="Error: shared/writing.md not found at ${WRITING}"
   fi
-
-  using_escaped=$(escape_for_json "$using_content")
-  voice_escaped=$(escape_for_json "$voice_content")
-  session_context="<DEVELOPMENT-SKILLS>\nThe development-skills:using-development-skills router follows.\n\n${using_escaped}\n</DEVELOPMENT-SKILLS>\n\n<WRITING-CONTRACT>\n${voice_escaped}\n</WRITING-CONTRACT>"
+  context="${context}\n\n<WRITING-CONTRACT>\n$(escape_for_json "$writing_content")\n</WRITING-CONTRACT>"
 fi
 
-printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$session_context"
+printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$context"
 
 exit 0

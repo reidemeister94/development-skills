@@ -1,116 +1,50 @@
 # Development loop
 
-Complete the requested result with the smallest useful change. Keep project knowledge and operational constraints.
-Use the [writing contract](writing.md) for natural language and the [engineering contract](engineering.md) for code and design.
+This is how we work on project tasks. A subagent with a bounded task skips it.
+Write with the [writing contract](writing.md) and design with the [engineering contract](engineering.md).
 
-## Standards gate
+## Start with the right skill
 
-Before editing, read the project's agent instructions, matching scoped rules, and applicable project conventions.
-Inspect the affected files and their callers. Load references only when their subject applies.
+Before you answer or call a tool, check whether a skill fits the message, and invoke it first.
+When a message asks to build, change, fix, or design something, invoke `brainstorming` before you read code or ask questions. It does the exploring and decides how much process the task needs.
+The same holds for new work that starts in the middle of a session, and when the user asks you to skip questions: brainstorming still checks the design.
 
-Apply sources in this order: the current explicit user decision; project rules; standards of record; established local patterns; model defaults.
-Read a named reference project only when these sources leave an important choice unresolved.
-Record selected standards in a plan when one is needed. Otherwise cite them when they explain a decision or conflict.
+## Result and decisions
 
-## Design authority
+Do the research yourself: code, real data in databases and logs, then docs. A fact is settled only when you can name its source and no source contradicts it; otherwise ask.
+The user makes the functional and business decisions that the project cannot settle, even when you could make them: outcome, scope, business rules, how done is checked.
+Ask with the question tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex), with your recommendation, in the user's language. Ask in chat only when the client exposes no question tool.
+Check every design with `rethink`, yours or the user's. Make technical choices yourself, each with its reason.
+When the user's design has a CRITICAL or HIGH defect on the [severity scale](review-categories.md), show where it fails, stop, and firmly propose the best approach. Build it only for a clear, valid reason: a fact or constraint the better design does not meet, never a preference. For a lesser defect, use the better approach and say why.
 
-Respect the user's outcome, constraints, and chosen approach. Challenge an approach when evidence shows a concrete problem.
-Explain the cost and recommend an alternative that preserves the requested result.
-Ask when a consequential choice remains unresolved; reuse explicit decisions and existing authorization.
-Examples include a published contract, authentication behavior, or a data model holding real records.
-Continue independent work while that decision remains open.
-Treat a prescribed implementation as an assumption to check against standards and evidence.
-If that check exposes a problem, resolve the contested approach through `brainstorming` before editing.
-Present the alternative for agreement; do not implement it merely because it appears better.
-A reaffirmed user choice governs; record a material deviation and its consequences.
-If the chosen design introduces a CRITICAL or HIGH defect, stop and propose an alternative.
-Proceed only when an authorized decision maker explicitly approves an exception, and record the decision.
+## Plan and approval
 
-For a disputed tool or library claim, check official documentation for the version actually in use.
-Check current documentation when a recommendation depends on what is available today.
-Distinguish installed behavior from upgrade advice. Never upgrade a dependency silently.
+A task that needs a user decision, or a change across several files, contracts, or data, gets a plan before code. Don't use a plan and chronicle for simple tasks that have only one clear solution.
+Present it in four short parts:
 
-## Reach agreement
+1. **Context and why:** the problem and the intended result.
+2. **What changes:** the scope, and what stays unchanged.
+3. **How it works:** the approach, files, and important choices.
+4. **How it is checked:** the verification and the review.
 
-Use `brainstorming` for unresolved goals, business trade-offs, consequential choices, or a contested approach.
-On every path, interview until every branch of the open decision is settled. The number of questions follows the ambiguity.
-Look up discoverable facts. Choose routine, reversible implementation details only after the design decisions are settled.
-A request with nothing open gets no interview questions; the approval question follows Authorization.
-Include a recommended answer and its trade-off with each question.
-Group only independent questions; resolve dependent questions in order.
-The skill owns interview depth, design checks, and the stop before planning while decisions remain open.
+Then ask `Approve`, `Edit`, or `Cancel` with the question tool, never in chat. It covers implementation, checks, review fixes, and docs of that scope; ask again only if the scope changes.
+Save a [plan](templates/plan-template.md) and a [chronicle](templates/chronicle-template.md) as `YYYY-MM-DD__<slug>.md` in `docs/plans/` and `docs/chronicles/`, and keep both current. Save research worth reusing as `docs/plans/YYYY-MM-DD__research__<slug>.md`.
 
-Use the platform's available question tool within its limits. Otherwise ask one concise question in chat.
-For tool mappings, read [Codex tools](../skills/using-development-skills/references/codex-tools.md).
+## Standards
 
-### Authorization
+Apply, in this order: the user's decision, project rules, project conventions, local patterns.
+Before you change code, read the project conventions for each topic the change touches.
+Use the project's shared libraries for what they already do.
+Stay in scope and bring the behavior you change up to standard. For a deeper problem, use `rethink` and propose the best design.
+For research that can change a decision, use `best-practices` with a subagent at medium effort.
 
-The approval unit is a presented plan. A plan exists when `brainstorming` settled open decisions or the full path wrote a plan file.
-When no plan exists, the explicit request to implement authorizes the in-scope edits and their checks.
-When a plan exists, present it in chat before the first implementation edit as a native Plan mode summary.
-Give it four sections: context and why, what changes, how it works with exact files, how it is checked.
-The checks section names the clean-context reviewer.
-Add a section only when it helps the decision, such as decisions taken, risks, or what stays out of scope.
-Keep it readable in one pass: concrete facts the user needs to decide, no template filler, no copy of the plan file.
-Write the presentation with the [writing contract](writing.md).
-Then ask `Approve`, `Edit`, or `Cancel` with the question tool. Without a question tool, ask in chat and wait for the answer.
-Interview answers and the original request do not approve the plan. Do not ask for separate approval before presenting it.
-`Edit` returns to the interview or the plan. `Cancel` keeps the saved records and makes no edit.
-Native Plan mode approval is the same approval, carried by the `plan-approved` hook. Native Plan mode limits still apply.
-Never ask twice for the same presented plan.
-A request for analysis, review, or planning alone authorizes no implementation.
-Approval carries through implementation, checks, required fixes, review, explanation, and document alignment.
-Ask again only for new scope, an unauthorized destructive or external action, or a material unresolved decision.
-Specific project limits on production, publishing, commits, protected branches, and tags still apply.
+## Close every open point
 
-## Choose the path
-
-The path decides the work record and review. State the path and reason before editing.
-
-- **Direct**: one clear, reversible change in an existing flow. Its tests belong to the same change.
-- **Bounded**: a clear result across several modules, or a change that needs independent review because of its impact.
-- **Full**: decisions need a lasting reason, proof needs design, or work must resume across sessions. Read the [full path](full-path.md).
-
-Authentication, data holding real records, a published contract, or a migration requires at least bounded work and independent review.
-Choose the smallest sufficient path. Change paths when new evidence changes the work needed.
-
-### Direct path
-
-Inspect, edit, run the relevant check, and report the result and unchecked limits. No plan, chronicle, or separate reviewer.
-
-### Bounded path
-
-State the approach, affected files, and checks in chat. Apply the authorization rule above.
-Implement and verify. Use `staff-review` for the impact signals above; otherwise the pull request review supplies independent review.
-No plan file or chronicle is required unless a lasting decision makes the work full.
-
-## Working rules
-
-- Change only the requested scope and necessary dependencies. Preserve unrelated user work.
-- Bring modified behavior up to standard, not the whole file. Avoid a worse hybrid with consistent surrounding code.
-- Report a pre-existing bug or an unrelated improvement as a follow-up. Never start a spontaneous refactor.
-- `refactor` owns an explicitly requested repository convergence audit and selected changes.
-- Edit a file in place. Rewrite it whole only when most of it changes.
-- For behavior changes, observe a relevant regression test fail before the fix and pass after it when practical.
-- A refactor's characterization proof starts green on the unchanged code and must stay green. Never break working behavior for a failure demonstration.
-- Add one focused test per stated behavior. Scratch checks stay out of the suite.
-- Run required project checks. After they pass, repeat only for new changes, failures, or unresolved concerns.
-- Never suppress a failure or weaken proof to claim success. Explain any proposed test removal or replacement before applying it.
-- For large mechanical changes, verify a small pilot before scaling.
-- Clean up only worktrees you created after merge or discard. Never remove a detached-HEAD harness worktree.
-- Commit only when explicitly requested or authorized by an explicitly invoked skill.
-
-## Finish
-
-Complete requested implementation, relevant checks, required review fixes, and affected documentation before reporting completion.
-Investigate open claims and required checks using the relevant code, data, logs, and accessible systems.
-Follow project access recovery steps when a required source is unavailable.
-Report any remaining gap and ask the person who can resolve it for the missing fact, access, or decision.
-If plans, chronicles, rules, or AGENTS files change, invoke `development-skills:align-docs` in normal mode with the current task.
-Also invoke it when documents are created, moved, or removed.
-An edit to code, tests, or the content of an existing document skips it unless those changes invalidate documentation.
-The skill owns archive moves; the [documentation contract](documentation.md) owns lifecycle metadata.
-
-## Resume
-
-Read an active plan's current step, standards, decisions, and verification record. Continue there instead of restarting discovery.
+Done means the agreed check passes ([create-test](../skills/create-test/SKILL.md#definition-of-done)). Run it and the project checks, and fix what your change broke.
+Close every unchecked claim the same way, or run the app and tests. When a source is unreachable, follow the access recovery steps first.
+Ask the user about a point those sources still leave open, before a delicate or irreversible step, and about every decision that belongs to the user. Say what you checked.
+Keep every open point visible until you close it: call an unchecked claim unchecked, and name a skipped step with its reason.
+For planned work, and for changes to authentication, real data, published contracts, or migrations, run `staff-review`. Fix its CRITICAL and HIGH findings and resolve its `CANNOT_VERIFY` and `NOT CHECKED` items.
+Run `explain-diff` after reviewing planned work, when asked to explain something, and for PR descriptions. Commit only when the user asks.
+Clean up only the worktrees you created, after merge or discard. Never remove a detached-HEAD harness worktree.
+At the end of every task, run `align-docs` in normal mode.

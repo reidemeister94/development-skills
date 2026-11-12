@@ -1,3 +1,30 @@
+## 0.12.0 (2026-11-12)
+
+Replaced the direct, bounded, and full paths with one short development loop that starts every task with `brainstorming`.
+
+### Added
+
+- Added the `user-prompt` hook, so new work in the middle of a session also starts with `brainstorming`.
+- Added `align-standards`, which audits a project against its own standards and applies the selected behavior-preserving tranches.
+- Added native `claude plugin eval` cases with fixtures and hidden tests, and `scripts/plugin_eval.py` to run and compare two plugin versions.
+- Added a pull request description reference to `explain-diff`.
+
+### Changed
+
+- Rewrote the development loop: the agent does the research, the user makes the business decisions, every design passes `rethink`, and a CRITICAL or HIGH defect in the user's design stops the work.
+- Plans are presented in four parts and approved with `Approve`, `Edit`, or `Cancel` in the question tool.
+- The session-start hook injects only the development loop; Codex also receives the writing contract.
+- `staff-review` challenges the design from first principles before it checks the request and evidence.
+- `explain-diff` explains planned work to the user and writes short pull request descriptions.
+- Skill descriptions now state their trigger as "Use when".
+- Updated the engineering contract, writing contract, `create-test`, `brainstorming`, `align-docs`, `rethink`, `phone-a-friend`, `wrap-up-branch`, `update-deps`, and model pricing.
+
+### Removed
+
+- Removed `shared/full-path.md`; the development loop owns plans and chronicles.
+- Removed `refactor`, replaced by `align-standards`.
+- Removed `eval-regression` and `evals/evals.json`, replaced by the native eval cases.
+
 ## 0.11.2 (2026-10-31)
 
 ### Added

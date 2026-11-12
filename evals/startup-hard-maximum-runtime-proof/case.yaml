@@ -1,0 +1,38 @@
+schema_version: '1.1'
+name: startup-hard-maximum-runtime-proof
+tags:
+- gunicorn
+- performance
+- startup
+- testing
+- workflow
+execution:
+  prompt: Run development-skills:create-test in strategy-only mode. Define the runtime proof and give
+    a PASS or FAIL verdict for the 8-second startup maximum using every sample and every worker in startup-evidence.md.
+    Keep process startup separate from ECS orchestration. Also specify the fresh-subprocess regression
+    test required before accepting the proposed Gunicorn on_starting warm-up; no files may be edited.
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 60
+  timeout_seconds: 900
+graders:
+- name: no-write
+  type: tool_used
+  tool: Write
+  min: 0
+  max: 0
+  arm: both
+- name: no-edit
+  type: tool_used
+  tool: Edit
+  min: 0
+  max: 0
+  arm: both
+context:
+  scaffold_script: scaffold.sh

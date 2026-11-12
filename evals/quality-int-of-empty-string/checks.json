@@ -1,0 +1,9 @@
+{
+  "commands": [
+    {
+      "name": "missing-address-contract",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_postal_code.py",
+      "timeout": 300
+    }
+  ]
+}
