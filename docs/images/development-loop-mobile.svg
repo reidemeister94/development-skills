@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="378" height="456" viewBox="0 0 378 456" role="img" aria-labelledby="title description">
+  <title id="title">The development loop for planned work</title>
+  <desc id="description">Compare designs, approve the plan, build and test. An independent reviewer checks the diff. Fix and retest serious findings before explaining and documenting the change.</desc>
+  <style>
+    svg { color: #172338; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+    .canvas { fill: #f8fafc; stroke: #dce3ed }
+    .blue { color: #1d62cf }
+    .gold { color: #ae6200 }
+    .purple { color: #7943ca }
+    .green { color: #087c61 }
+    .route { color: #8495ae }
+    .detail { fill: #475870; font-size: 14px }
+    .name { fill: currentColor; font-size: 17px; font-weight: 600; letter-spacing: -.3px }
+    .return { fill: currentColor; font-size: 14px; font-weight: 600 }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #f0f5fc }
+      .canvas { fill: #111923; stroke: #303e51 }
+      .blue { color: #74b6ff }
+      .gold { color: #ffbf65 }
+      .purple { color: #bf9bff }
+      .green { color: #58ddbb }
+      .route { color: #778aa4 }
+      .detail { fill: #b0bfd2 }
+    }
+  </style>
+  <defs>
+    <g id="disc" fill="currentColor">
+      <circle r="33" fill-opacity=".09" stroke="currentColor" stroke-opacity=".23"/>
+    </g>
+    <path id="arrow" d="M-6-5 0 0 -6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <rect class="canvas" x=".5" y=".5" width="377" height="455" rx="16"/>
+  <g class="route" stroke-width="1.7" fill="none">
+    <path d="M55 80V110" stroke="currentColor"/><use href="#arrow" transform="translate(55 110) rotate(90)"/>
+    <path d="M55 168V198" stroke="currentColor"/><use href="#arrow" transform="translate(55 198) rotate(90)"/>
+    <path d="M55 256V286" stroke="currentColor"/><use href="#arrow" transform="translate(55 286) rotate(90)"/>
+    <path d="M55 344V374" stroke="currentColor"/><use href="#arrow" transform="translate(55 374) rotate(90)"/>
+  </g>
+  <g class="purple">
+    <path d="M26 316H24Q9 316 9 301V243Q9 228 24 228H26" fill="none" stroke="currentColor" stroke-width="1.7"/>
+    <use href="#arrow" transform="translate(26 228)"/>
+    <text class="return" x="93" y="277">Fix and retest</text>
+  </g>
+  <g transform="translate(55 52)" text-anchor="start">
+    <g class="blue" transform="scale(.68)">
+      <use href="#disc"/>
+      <g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><circle r="14"/><path d="m6-6-3 9-9 3 3-9Z"/><circle r="1" fill="currentColor" stroke="none"/></g>
+    </g>
+    <text class="name" x="38" y="-4">Design</text>
+    <text class="detail" x="38" y="19">Compare options and trade-offs.</text>
+  </g>
+  <g transform="translate(55 140)" text-anchor="start">
+    <g class="gold" transform="scale(.68)">
+      <use href="#disc"/>
+      <g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="-4" cy="-7" r="6"/><path d="M-15 12v-2a9 9 0 0 1 9-9h4a9 9 0 0 1 4 .9M3 9l4 4 9-10"/></g>
+    </g>
+    <text class="name" x="38" y="-4">Plan approval</text>
+    <text class="detail" x="38" y="19">You confirm the scope and checks.</text>
+  </g>
+  <g transform="translate(55 228)" text-anchor="start">
+    <g class="blue" transform="scale(.68)">
+      <use href="#disc"/>
+      <g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><rect x="-15" y="-12" width="30" height="24" rx="4"/><path d="m-9-5 5 5-5 5M1 5h8"/></g>
+    </g>
+    <text class="name" x="38" y="-4">Build &amp; test</text>
+    <text class="detail" x="38" y="19">Test expected behavior and errors.</text>
+  </g>
+  <g transform="translate(55 316)" text-anchor="start">
+    <g class="purple" transform="scale(.68)">
+      <use href="#disc"/>
+      <g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="-3" cy="-3" r="11"/><path d="m5 5 9 9M-8-3l3.5 3.5L2-6"/></g>
+    </g>
+    <text class="name" x="38" y="-4">Independent review</text>
+    <text class="detail" x="38" y="19">A fresh agent checks the diff.</text>
+  </g>
+  <g transform="translate(55 404)" text-anchor="start">
+    <g class="green" transform="scale(.68)">
+      <use href="#disc"/>
+      <g fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round"><path d="M0-8Q-6-13-15-11v22Q-7 9 0 14q7-5 15-3v-22Q6-13 0-8v22M-10-4l5 1M-10 2l5 1M5-3l5-1M5 3l5-1"/></g>
+    </g>
+    <text class="name" x="38" y="-4">Explain &amp; document</text>
+    <text class="detail" x="38" y="19">Explain the result and update the docs.</text>
+  </g>
+</svg>

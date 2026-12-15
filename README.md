@@ -13,11 +13,12 @@ A second agent then reviews the diff against those criteria without seeing the a
 The [development loop](shared/development-loop.md) selects skills based on the change.
 A small, clearly defined local fix goes straight to implementation and tests. Planned work follows the full loop.
 
-```mermaid
-flowchart LR
-    A[Design] --> B[Approve plan] --> C[Build and test] --> D[Independent review] --> E[Explain and document]
-    D -->|Fix and retest| C
-```
+<p align="center">
+  <picture>
+    <source media="(max-width: 760px)" srcset="docs/images/development-loop-mobile.svg">
+    <img src="docs/images/development-loop.svg" alt="Design and approve the plan, then build and test. Independent review sends serious issues back for fixes and retesting. Explain the result and update the docs.">
+  </picture>
+</p>
 
 **Design.** [brainstorming](skills/brainstorming/SKILL.md) checks the code and project rules before asking you questions.
 [rethink](skills/rethink/SKILL.md) challenges the first solution, even the agent's own. Can an existing library replace that new dependency?
