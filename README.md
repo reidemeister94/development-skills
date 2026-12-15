@@ -2,10 +2,68 @@
 
 **Development Skills helps you ship reliable code with less back-and-forth.**
 
-It gives Claude Code, Codex and Antigravity a consistent workflow from design through testing and code review.
-Your agent follows your project's conventions, flags risky decisions early and shows you how it verified the result.
+It gives Claude Code, Codex and Antigravity a shared workflow for challenging assumptions, catching regressions and reviewing code independently.
+For planned changes, you agree on acceptance criteria before coding starts.
+A second agent then reviews the diff against those criteria without seeing the author's conversation.
 
-[Install](#install) · [Adjust the workflow](#adjust-the-workflow) · [Skill guide](docs/GUIDE.md#skills) · [Contribute](CONTRIBUTING.md)
+[Install](#install) · [Development loop](#the-development-loop) · [Featured skills](#featured-skills) · [All skills](docs/GUIDE.md#skills) · [Settings](#adjust-the-workflow)
+
+## The development loop
+
+The [development loop](shared/development-loop.md) selects skills based on the change.
+A small, clearly defined local fix goes straight to implementation and tests. Planned work follows the full loop.
+
+```mermaid
+flowchart LR
+    A[Design] --> B[Approve plan] --> C[Build and test] --> D[Independent review] --> E[Explain and document]
+    D -->|Fix and retest| C
+```
+
+**Design.** [brainstorming](skills/brainstorming/SKILL.md) checks the code and project rules before asking you questions.
+[rethink](skills/rethink/SKILL.md) challenges the first solution, even the agent's own. Can an existing library replace that new dependency?
+
+**Approval.** Changes to stored data, authentication or shared contracts need a plan, as do migrations and deployments.
+So do unresolved decisions that affect others or cannot be undone.
+You can approve, edit or cancel the plan. The agent [records the work and the reasons behind it](docs/GUIDE.md#follow-a-change).
+
+**Verification.** [create-test](skills/create-test/SKILL.md) defines what would prove the change works.
+For a bug, the same test must fail before the fix and pass afterward.
+For a large refactor, the agent compares both versions on identical inputs, including side effects and errors.
+
+**Independent review.** [staff-review](skills/staff-review/SKILL.md) gives a fresh agent the request, diff and test results without the author's conversation.
+The reviewer sketches its own solution before reading the diff. Your agent fixes serious findings and reruns the checks.
+
+**What you get.** [explain-diff](skills/explain-diff/SKILL.md) walks you through the new behavior, failure cases and trade-offs.
+[align-docs](skills/align-docs/SKILL.md) updates the affected guides and checks their links.
+
+## Featured skills
+
+You can also call a skill by name. For example, use `$rethink` in Codex, `/development-skills:rethink` in Claude Code or `/rethink` in Antigravity.
+
+### Get a second opinion
+
+[expert](skills/expert/SKILL.md) asks a fresh agent to weigh a difficult technical choice against your constraints and measurements.
+[phone-a-friend](skills/phone-a-friend/SKILL.md) brings in a different model family to challenge a plan or review a diff.
+You see where the reviewers disagree and what evidence would settle it.
+
+### Delegate a larger change
+
+[refactor-loop](skills/refactor-loop/SKILL.md) improves the code while preserving observable behavior.
+[evolve-loop](skills/evolve-loop/SKILL.md) can change behavior toward an agreed goal and records each intended difference.
+Both work on a separate branch, verify each change and can commit locally.
+You control the push and merge. [How to start a loop](docs/GUIDE.md#run-a-longer-task).
+
+### Protect your data
+
+[data-modeling](skills/data-modeling/SKILL.md) turns business rules into database constraints and tests.
+It checks that invalid records fail, existing records survive a migration and repeated imports leave unchanged rows alone.
+
+### Compare coding agents on your codebase
+
+[ai-agent-bench](skills/ai-agent-bench/SKILL.md) gives each agent the same task, starting commit and acceptance checks in an isolated worktree.
+Compare the resulting diffs, test results, elapsed time, token use and cost where available.
+
+[Browse all skills](docs/GUIDE.md#skills) · [Evaluate the plugin](evals/README.md)
 
 ## Install
 
@@ -53,13 +111,7 @@ The reply should identify the active setting and the file that supplied it, or s
 ## Adjust the workflow
 
 The harness controls automatic brainstorming, plan approval, independent review and documentation updates.
-It starts **on**. A clear local fix skips these steps.
-Other development work starts with `brainstorming` to check the design and resolve uncertainty.
-
-The agent asks for a plan before changing stored data, authentication, shared contracts, migrations or deployments.
-It also asks when an unresolved choice affects other people or cannot be undone.
-Choose `Approve`, `Edit` or `Cancel`. Approval covers implementation, verification, review fixes and the affected docs.
-[The guide](docs/GUIDE.md#follow-a-change) shows where the plan and decisions go.
+It starts **on**. Turn it off to run those steps only when you request them.
 
 To change your default, replace `status` with `off` or `on`.
 Add `--project` to change only the current repository. For example, in Codex use `$harness off --project`.
@@ -71,20 +123,7 @@ Start a new session after changing the setting.
 | `~/.agents/development-skills.conf` | Your other projects. |
 
 Each file holds one line, `harness=on` or `harness=off`. The project file wins. Invalid settings select `on`.
-With the harness off, you can still request individual skills.
 Project permissions, data integrity checks and verification still apply.
-
-## Find a skill
-
-| Goal | Start with |
-|---|---|
-| Design a change or challenge a proposal | [brainstorming](skills/brainstorming/SKILL.md), [rethink](skills/rethink/SKILL.md), [expert](skills/expert/SKILL.md) |
-| Design a schema or prove a fix | [data-modeling](skills/data-modeling/SKILL.md), [create-test](skills/create-test/SKILL.md) |
-| Understand a diff or explain a workflow | [explain-diff](skills/explain-diff/SKILL.md), [create-artifact](skills/create-artifact/SKILL.md) |
-| Review code or update documentation | [staff-review](skills/staff-review/SKILL.md), [align-docs](skills/align-docs/SKILL.md) |
-| Compare agents or two versions of this plugin | [ai-agent-bench](skills/ai-agent-bench/SKILL.md), [evaluation guide](evals/README.md) |
-
-See the [complete skill list](docs/GUIDE.md#skills) for dependency updates, autonomous loops, handoffs and Git workflows.
 
 ## Hooks
 
