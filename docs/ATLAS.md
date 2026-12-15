@@ -1,6 +1,6 @@
 # Documentation map
 
-- [Installation](../README.md) covers setup, example prompts and harness settings.
+- [Installation](../README.md) covers setup, client commands and harness settings.
 - [Contributing](../CONTRIBUTING.md) covers local tooling and checks.
 - [Release notes](../CHANGELOG.md) list changes by version.
 - [Guide](GUIDE.md): how the workflow, checks, review, and skills fit together.

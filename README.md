@@ -1,22 +1,11 @@
 # Development Skills
 
-Development Skills helps Claude Code, Codex and Antigravity decide when to fix a problem directly and when to ask first.
-It uses your repository's own tools, tests and conventions.
+**Development Skills helps you ship reliable code with less back-and-forth.**
 
-[Install](#install) · [Try it](#try-it) · [Adjust the workflow](#adjust-the-workflow) · [Skill guide](docs/GUIDE.md#skills) · [Contribute](CONTRIBUTING.md)
+It gives Claude Code, Codex and Antigravity a consistent workflow from design through testing and code review.
+Your agent follows your project's conventions, flags risky decisions early and shows you how it verified the result.
 
-## Try it
-
-After installation, open a repository and describe the result you want. The agent selects the relevant skill.
-
-| Ask the agent | What to expect |
-|---|---|
-| "A page size of 20 returns 21 products. Fix it." | It checks the boundary, fixes the extra item and reports the test result. |
-| "Retry failed order submissions." | It checks whether a timeout could cause a duplicate order. It asks about any unresolved risk before changing the client. |
-| "Review my branch for data loss." | An independent reviewer checks the diff and reports a concrete failing case for each finding. |
-| "Where are we on this feature?" | It summarizes what works, what remains and the next step. |
-
-These examples come from the [paging case](evals/core-small-fix-goes-straight/case.yaml), [retry case](evals/core-brainstorm-first/case.yaml), [reviewer](agents/staff-reviewer.md) and [progress skill](skills/progress/SKILL.md).
+[Install](#install) · [Adjust the workflow](#adjust-the-workflow) · [Skill guide](docs/GUIDE.md#skills) · [Contribute](CONTRIBUTING.md)
 
 ## Install
 
