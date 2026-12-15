@@ -1,6 +1,9 @@
 {
   "name": "development-skills",
-  "description": "Use for coding, debugging, refactoring, design, test strategy, code review, documentation alignment, and development research. A language-agnostic workflow that starts with brainstorming, plans work that needs decisions, and closes with focused checks and independent review.",
-  "version": "0.12.0",
-  "outputStyles": "./shared/writing.md"
+  "description": "Language-agnostic development workflows with optional planning, data modeling, focused checks and independent review.",
+  "version": "0.12.1",
+  "outputStyles": "./shared/writing.md",
+  "author": {
+    "name": "reidemeister"
+  }
 }

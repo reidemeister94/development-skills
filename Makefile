@@ -1,60 +1,48 @@
-FILE=VERSION
-VERSION=v`cat $(FILE)`
+.DEFAULT_GOAL := help
+.PHONY: help install lock upgrade lint test cov check audit clean bump push-tag
 
-ndef = $(if $(value $(1)),,$(error $(1) not set, provide $(1), e.g. make $(1)=<value> <target>))
+help: ## Show available commands.
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  make %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-clean:
-	find . -type d -name __pycache__ -prune -exec rm -rf {} \;
-	find . -type d -name .hypothesis -prune -exec rm -rf {} \;
-	find . -type d -name .ipynb_checkpoints -prune -exec rm -rf {} \;
-	find . -type d -name .pytest_cache -prune -exec rm -rf {} \;
-	find . -type d -name .mypy_cache -prune -exec rm -rf {} \;
-	find . -type f -name .DS_Store -delete
+install: ## Install locked development tools and both Git hooks.
+	uv sync --locked
+	uv run --frozen pre-commit install --hook-type pre-commit --hook-type commit-msg
 
-tree:
-	tree skills agents shared hooks scripts evals tests
+lock: uv.lock ## Resolve changes to pyproject.toml.
 
-commitizen:
-	pipx ensurepath
-	pipx install commitizen
-	pipx upgrade commitizen
+uv.lock: pyproject.toml
+	uv lock
 
-requirements-dev.txt: requirements-dev.in
-	uv pip compile --upgrade requirements-dev.in -o $@
+upgrade: ## Refresh compatible dependency versions.
+	uv lock --upgrade
 
-install-dev: requirements-dev.txt
-	uv pip install -r requirements-dev.txt
+lint: ## Check style, formatting, types and workflows.
+	uv run --frozen ruff check .
+	uv run --frozen ruff format --check .
+	uv run --frozen ty check
+	uv run --frozen ty check hooks/antigravity
+	uv run --frozen zizmor --offline .github/workflows
 
-setup-dev-env: install-dev commitizen
-	pre-commit install
+test: ## Check documentation, plugin behavior and CLI entry points without paid sessions.
+	uv run --frozen python scripts/check_docs.py .
+	uv run --frozen pytest -q
+	uv run --frozen python scripts/plugin_eval.py --help >/dev/null
+	@for hook in hooks/*; do if head -1 "$$hook" | grep -q 'env bash'; then bash -n "$$hook" || exit 1; fi; done
 
-test:
-	uv run scripts/check_docs.py .
-	uv run python -m unittest discover -s scripts -p 'test_*.py'
-	uv run --with pytest --with pyyaml pytest tests -q -p no:cacheprovider
-	uv run scripts/plugin_eval.py --help >/dev/null
-	uv run ruff check scripts skills
-	bash -n hooks/auto-format hooks/plan-approved hooks/session-start hooks/user-prompt
+cov: ## Report test coverage for repository tools.
+	uv run --frozen pytest --cov=scripts --cov-report=term-missing
 
-fetch-tags:
-	git fetch --tags
+check: lint test ## Run all local quality checks.
 
-changelog: setup-dev-env
-	cz changelog --unreleased-version $(VERSION)
+audit: ## Check locked dependencies for reported vulnerabilities.
+	uv export --frozen --no-emit-project --no-hashes | uv run --frozen pip-audit --no-deps --disable-pip -r -
 
-# These targets update the changelog and version files, commit, and create a tag.
-bump: fetch-tags setup-dev-env
-	cz bump
+bump: ## Create a version commit and annotated tag with Commitizen.
+	uv run --frozen cz bump
 
-bump-version-minor: fetch-tags setup-dev-env
-	cz bump --increment MINOR
-
-bump-version-major: fetch-tags setup-dev-env
-	cz bump --increment MAJOR
-
-bump-version-patch: fetch-tags setup-dev-env
-	cz bump --increment PATCH
-
-# after the bump, we need to push the tag and the commit in order to actually create the tag
-push-tag: fetch-tags
+push-tag: ## Publish main and its annotated tags.
 	git push --follow-tags origin main
+
+clean: ## Remove generated local test and formatter caches.
+	rm -rf .pytest_cache .ruff_cache .coverage htmlcov
+	find scripts skills tests -type d -name __pycache__ -prune -exec rm -rf {} +

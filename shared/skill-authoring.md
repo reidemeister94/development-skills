@@ -13,4 +13,4 @@ Link it where it is needed, and inspect callers before moving or deleting it.
 
 Keep descriptions specific and preserve invocation policies. User instructions and existing authorization take precedence.
 Automatic skill selection does not authorize external actions.
-Validate packaging, links, and meaningful behavior. Tests should allow wording to improve without changing the contract.
+Test packaging, links and scripts directly. Use eval cases for behavior. Keep prose out of test assertions.

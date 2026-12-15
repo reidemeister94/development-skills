@@ -1,0 +1,9 @@
+{
+  "commands": [
+    {
+      "name": "additive-rerunnable-ddl",
+      "run": "python hidden_check_ddl.py",
+      "timeout": 60
+    }
+  ]
+}

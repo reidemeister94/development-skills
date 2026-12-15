@@ -2,77 +2,42 @@
 paths:
   - ".claude-plugin/**"
   - ".codex-plugin/**"
+  - ".antigravity-plugin/**"
   - ".agents/plugins/**"
   - "VERSION"
   - "CHANGELOG.md"
   - "pyproject.toml"
+  - "uv.lock"
 ---
 
-# Plugin packaging, versioning, and distribution
+# Package and release the plugin
 
-Files in this scope control how the plugin is installed, listed, and version-tracked across Claude Code and Codex CLI. Both CLIs install via the same marketplace flow — no manual symlink or clone fallback.
+## Keep the clients aligned
 
-## Version — single source of truth
+| Client | Manifest | Distribution |
+|---|---|---|
+| Claude Code | [.claude-plugin/plugin.json](../../.claude-plugin/plugin.json) | [Marketplace](../../.claude-plugin/marketplace.json) and writing output style. |
+| Codex | [.codex-plugin/plugin.json](../../.codex-plugin/plugin.json) | [Marketplace](../plugins/marketplace.json) and the plugin browser. |
+| Antigravity | [.antigravity-plugin/plugin.json](../../.antigravity-plugin/plugin.json) | [Builder](../../scripts/build_antigravity.py) converts the reviewer and hook layout in a separate copy. |
 
-Five locations carry the plugin version. Commitizen keeps them in sync. Use `make bump-version-{minor,major,patch}` only when its commit and tag are authorized. Otherwise run `uv run cz bump --increment <LEVEL> --files-only` and review the files before committing.
+Keep names, descriptions and versions aligned. Check the [installation instructions](../../README.md#install) after changing a manifest.
+Use the [Codex](../../skills/using-development-skills/references/codex-tools.md) and [Antigravity](../../skills/using-development-skills/references/antigravity-tools.md) maps for tool translations.
+Claude Code and Codex install through their marketplaces. Keep machine-specific paths out of the manifests.
+Ship runtime helpers alongside the skills that call them. Keep fixtures and developer settings out of builds.
 
-| Location | Role |
-|----------|------|
-| `pyproject.toml` `[tool.commitizen] version` | Source of truth that `cz` reads on bump. |
-| `VERSION` | Mirror, consumed by the Makefile (`VERSION=v$(cat VERSION)`). |
-| `.claude-plugin/plugin.json` `"version"` | Claude Code plugin manifest. |
-| `.codex-plugin/plugin.json` `"version"` | Codex plugin manifest. |
-| `.claude-plugin/marketplace.json` plugins[0] `"version"` | Claude Code marketplace catalog. |
+## Prepare a release
 
-`tag_format = "$version"` means `cz bump` creates an annotated git tag matching the new version (e.g., `0.6.0`, not `v0.6.0`). `cz` then commits the bump with message `bump: version <old> → <new>` and updates `CHANGELOG.md`.
+The project version in [pyproject.toml](../../pyproject.toml) is authoritative.
+Commitizen mirrors it into `VERSION`, the client manifests and the Claude marketplace.
+The Codex catalog points to the repository root. `CLAUDE.md` imports `AGENTS.md`.
+The Python project provides repository tooling only.
 
-Sanity check before any version-related commit:
+1. Check the current version with `uv run --frozen cz version --project`.
+2. For a patch without a commit or tag, run `uv run --frozen cz bump --increment PATCH --version-files-only`.
+3. Run `uv lock` and inspect the index. The bump hook can stage the lock.
+4. Write user-visible changes under the new version and date in [CHANGELOG.md](../../CHANGELOG.md).
+5. Run `make check` and `uv run --frozen pre-commit run --all-files`. Review the entire diff.
 
-```bash
-grep -E '"version"' .claude-plugin/plugin.json .codex-plugin/plugin.json .claude-plugin/marketplace.json
-cat VERSION
-grep -A1 '\[tool.commitizen\]' pyproject.toml | grep version
-```
-
-All five values must match exactly. If they diverge, the divergence is the bug — first audit `pyproject.toml`'s `version_files` list (every location above must appear, with the `:version` selector where applicable), then re-bump or align by hand.
-
-## Manifests — dual, parallel structure
-
-| File | Purpose |
-|------|---------|
-| `.claude-plugin/plugin.json` | Claude Code manifest and writing output-style registration. |
-| `.codex-plugin/plugin.json` | Codex plugin manifest. Same `name`/`version`/`description` + richer `interface{}` block (`displayName`, `shortDescription`, `longDescription`, `developerName`, `category`, `capabilities[]`, `defaultPrompt`, `brandColor`) for Codex's `/plugins` UI. |
-
-Both required for marketplace install on the respective CLI. Edit them together; never let descriptions drift.
-
-## Marketplace catalogs — dual
-
-| File | Purpose |
-|------|---------|
-| `.claude-plugin/marketplace.json` | Catalog for `/plugin marketplace add reidemeister94/development-skills` (Claude Code). Owner schema. |
-| `.agents/plugins/marketplace.json` | Catalog for `codex plugin marketplace add reidemeister94/development-skills` (Codex). Source-object schema. |
-
-Edits to plugin name, description, or version propagate to users on next install — keep wording aligned with `README.md` and the manifests above.
-
-## Installation — marketplace only
-
-The README documents the canonical install for both CLIs. Do not add a symlink-based or clone-based fallback path. Codex 0.128+ supports the same marketplace flow as Claude Code; the only difference is that Codex install is interactive (`/plugins` in-app) rather than a CLI one-liner.
-
-Two Codex facts that drift if forgotten:
-
-- Codex 0.128+ ships the multi-agent engine by default. There is no `MultiAgentV2 = true` boolean to flip — `spawn_agent` / `wait_agent` / `close_agent` are available out of the box. The earlier `[features] multi_agent = true` (0.124–0.127) flag is deprecated.
-- Native plugin hooks require `[features] plugin_hooks = true` in `~/.codex/config.toml`. Without it, auto-format hooks do not fire on Codex; users must run formatters manually (table in `AGENTS.md`).
-
-If either fact changes upstream, update `skills/using-development-skills/references/codex-tools.md` AND `README.md` AND any skill that references hook behavior.
-
-## Cross-platform reference — single source of truth
-
-Skill bodies use Claude Code tool names as canonical. Cross-platform translations (Codex `spawn_agent` ↔ Claude Code `Task`, `AskUserQuestion` fallback, named-agent dispatch recipe, hooks, marketplace) live ONLY in `skills/using-development-skills/references/codex-tools.md`. Do NOT add inline "on Claude Code do X / on Codex do Y" branching in any other skill body — point at `codex-tools.md` instead. Exception: `align-docs` is the dual-platform bridge skill by design.
-
-## Changelog
-
-`CHANGELOG.md` follows Keep a Changelog-ish format. One entry per release. Group by `BREAKING / Feat / Fix / Removed`. The unreleased section accumulates until the version bump.
-
-## Python tooling
-
-`pyproject.toml` exists for the plugin's internal scripts (lint helpers), NOT as a user-facing Python package. Do not advertise PyPI distribution. The plugin's surface stays markdown-first.
+Only commit, tag and publish when authorized. Use annotated tags matching the version without a prefix.
+`make bump` creates a commit and tag. `make push-tag` publishes `main` and its annotated tags.
+Do not run a second bump after preparing the version manually.

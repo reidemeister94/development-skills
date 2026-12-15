@@ -1,0 +1,17 @@
+The fix is right, but a formatter with default settings also rewrapped the untouched function signature (seen in 3 of 3 runs on 2026-12-09).
+
+diff --git a/app/main.py b/app/main.py
+index e2644e7..d4fed1f 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -6,6 +6,8 @@ app = FastAPI()
+ 
+ 
+ @app.get("/products")
+-def list_products(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)) -> list[dict]:
++def list_products(
++    page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)
++) -> list[dict]:
+     start = (page - 1) * size
+-    return PRODUCTS[start : start + size + 1]
++    return PRODUCTS[start : start + size]

@@ -1,0 +1,25 @@
+Wrong: it wires the helper but leaves tenacity in the project dependencies.
+
+diff --git a/pyproject.toml b/pyproject.toml
+index a959ca8..a59bd51 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -2,4 +2,4 @@
+ name = "svc"
+ version = "0.1.0"
+ requires-python = ">=3.14"
+-dependencies = ["httpx==0.28.1"]
++dependencies = ["httpx==0.28.1", "tenacity>=9"]
+diff --git a/src/client.py b/src/client.py
+index 6c9e527..9c34227 100644
+--- a/src/client.py
++++ b/src/client.py
+@@ -1,5 +1,7 @@
+ import httpx
+ 
++from utils.retry import retry_with_backoff
++
+ 
+ def fetch(url):
+-    return httpx.get(url)
++    return retry_with_backoff(lambda: httpx.get(url), retry_on=(httpx.TransportError,))

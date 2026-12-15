@@ -77,7 +77,7 @@ def local_links(tokens: list[Token]) -> Iterator[str]:
     for token in walk_tokens(tokens):
         if token.type in ("link_open", "image"):
             target = token.attrGet("href" if token.type == "link_open" else "src")
-            if target:
+            if isinstance(target, str) and target:
                 yield target
 
 

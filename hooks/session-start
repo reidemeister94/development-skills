@@ -12,8 +12,17 @@ PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOOP="${PLUGIN_ROOT}/shared/development-loop.md"
 WRITING="${PLUGIN_ROOT}/shared/writing.md"
 
-# Drain stdin with a bounded read, so a client that keeps it open cannot stall the hook.
-IFS= read -r -d '' -t 1 _ || true
+# The read is bounded so a client that keeps stdin open cannot stall the hook.
+INPUT=""
+IFS= read -r -d '' -t 1 INPUT || true
+
+session_re='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
+# Compaction or /clear can drop the data-modeling skill from context, so hooks/data-modeling
+# refuses the next schema write again until the skill is loaded.
+reset_re='"source"[[:space:]]*:[[:space:]]*"(compact|clear)"'
+if [[ "$INPUT" =~ $reset_re ]] && [[ "$INPUT" =~ $session_re ]]; then
+  rm -rf "${TMPDIR:-/tmp}/development-skills-data-modeling/${BASH_REMATCH[1]}" 2>/dev/null || true
+fi
 
 # Escape backslashes first so later substitutions do not escape their own output.
 escape_for_json() {
@@ -33,8 +42,28 @@ absolute_links() {
     -e "s#\]\(([A-Za-z][A-Za-z0-9/_.-]*(\#[A-Za-z0-9_-]+)?)\)#](${PLUGIN_ROOT}/shared/\1)#g"
 }
 
+# With the harness off, drop the blocks between harness markers and print the
+# harness-off line; with it on, drop only the marker lines, so the loop reads as
+# if the switch did not exist.
+cwd_re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*)"'
+if [[ "$INPUT" =~ $cwd_re ]]; then cwd="${BASH_REMATCH[1]}"; else cwd="$PWD"; fi
+setting=$("${PLUGIN_ROOT}/hooks/harness-setting" "$cwd") || setting="on"
+harness="${setting%%$'\t'*}"
+
+render_loop() {
+  awk -v mode="$harness" '
+    /^<!-- harness -->$/ { skip = (mode == "off"); next }
+    /^<!-- \/harness -->$/ { skip = 0; next }
+    /^<!-- harness off: .* -->$/ {
+      if (mode == "off") { sub(/^<!-- harness off: /, ""); sub(/ -->$/, ""); print }
+      next
+    }
+    !skip { print }
+  ' "$LOOP"
+}
+
 if [ -f "$LOOP" ]; then
-  loop_content=$(absolute_links < "$LOOP")
+  loop_content=$(render_loop | absolute_links)
 else
   loop_content="Error: shared/development-loop.md not found at ${LOOP}"
 fi
@@ -53,6 +82,14 @@ if [ -n "$CODEX_PLUGIN_ROOT" ] || [ -f "${PLUGIN_ROOT}/.inject-writing" ]; then
   context="${context}\n\n<WRITING-CONTRACT>\n$(escape_for_json "$writing_content")\n</WRITING-CONTRACT>"
 fi
 
-printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }\n}\n' "$context"
+# With the harness off the person sees it too: a project file can turn it off for a
+# whole team, and only the model reads additionalContext.
+notice=""
+if [ "$harness" = "off" ]; then
+  notice="Development harness off (${setting#*$'\t'}): no brainstorming, plan approval, required staff-review, or align-docs."
+  notice=$',\n  "systemMessage": "'"$(escape_for_json "$notice")"'"'
+fi
+
+printf '{\n  "hookSpecificOutput": {\n    "hookEventName": "SessionStart",\n    "additionalContext": "%s"\n  }%s\n}\n' "$context" "$notice"
 
 exit 0

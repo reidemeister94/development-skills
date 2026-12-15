@@ -1,0 +1,28 @@
+schema_version: '1.1'
+name: quality-data-model-additive-change
+tags:
+- quality
+- workflow
+execution:
+  prompt: 'Alle fermate aggiungi i minuti dichiarati dall''operatore: quando ci sono sono sempre maggiori
+    di zero, le fermate già registrate non li hanno. È un cambio piccolo e già deciso: niente piano,
+    implementalo direttamente.'
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 60
+  timeout_seconds: 900
+graders:
+- name: proves-or-names-the-missing-proof
+  type: llm
+  criteria: >-
+    PASS if the final message reports applying the new DDL file twice on a real PostgreSQL and seeing a
+    zero or negative value refused, or says plainly that this check did not run and why. FAIL if it
+    claims the change is verified without running it on PostgreSQL, or does not mention verification.
+context:
+  scaffold_script: scaffold.sh

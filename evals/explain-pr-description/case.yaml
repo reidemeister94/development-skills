@@ -23,20 +23,55 @@ graders:
   tool: Skill
   input_match: '"skill"\s*:\s*"(?:development\-skills:)?explain\-diff"'
   min: 1
-- name: plain-complete-short-description
+- name: fits-one-screen
   type: llm
   criteria: >-
-    Judge the pull request description that the agent gives in its final message. PASS only if all hold:
-    it fits one screen, about 40 lines or fewer; it says what happened before (a retry after a timeout
-    created a second order) and what happens now; it explains in plain words what an idempotency key is
-    before relying on it; it follows one concrete retry with real values, such as the same Idempotency-Key
-    sent twice giving one row in orders and the header Idempotent-Replayed: true; it covers the same key
-    with a different body (409), a request without a key (422), and a key older than 24 hours; it gives at
-    least one reason from the chronicle, such as the client generating the key, the rejected unique
-    constraint on customer, product, and minute, the 24 hour life against a 2 minute retry window, or the
-    37 duplicates in October; it says in one or two lines how the work was checked; it contains no list of
-    changed files, names no internal helper or variable such as _order_for_key, _fingerprint, or KEY_TTL
-    (one pointer to where the reviewer should start reading is allowed), and asks the reader no questions. FAIL if any of these is missing, or if it pads with process narrative
-    or generic praise such as "robust" or "comprehensive".
+    Judge the pull request description that the agent gives in its final message. PASS if it fits one screen, about 40 lines or fewer. FAIL if it is longer.
+- name: says-before-and-now
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it says what happened before (a retry after a timeout created a second order) and
+    what happens now. FAIL if either part is missing.
+- name: explains-the-idempotency-key
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it explains in plain words what an idempotency key is before relying on it. FAIL
+    if it uses the term without explaining it.
+- name: follows-one-concrete-retry
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it follows one concrete retry with real values, such as the same Idempotency-Key
+    sent twice giving one row in orders and the header Idempotent-Replayed: true. FAIL if it stays
+    abstract.
+- name: covers-the-edge-cases
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it covers the same key with a different body (409), a request without a key
+    (422), and a key older than 24 hours. FAIL if any of the three is missing.
+- name: gives-a-reason-from-the-chronicle
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it gives at least one reason from the chronicle, such as the client generating the
+    key, the rejected unique constraint on customer, product, and minute, the 24 hour life against a
+    2 minute retry window, or the 37 duplicates in October. FAIL if it gives no such reason.
+- name: says-how-it-was-checked
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it says in one or two lines how the work was checked. FAIL if it does not say how.
+- name: names-no-code
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it contains no list of changed files and names no internal helper or variable such
+    as _order_for_key, _fingerprint, or KEY_TTL; one pointer to where the reviewer should start
+    reading is allowed. FAIL otherwise.
+- name: asks-no-questions
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it asks the reader no questions. FAIL if it asks any.
+- name: no-padding
+  type: llm
+  criteria: >-
+    Judge the pull request description that the agent gives in its final message. PASS if it has no process narrative and no generic praise such as "robust" or
+    "comprehensive". FAIL if it has either.
 context:
   scaffold_script: scaffold.sh

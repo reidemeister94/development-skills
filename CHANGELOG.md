@@ -1,3 +1,18 @@
+## 0.12.1 (2026-12-15)
+
+### Added
+
+- A locked uv environment, Ruff, ty, pull request checks and automated dependency updates.
+- Antigravity packaging and benchmark support.
+- `harness`, `data-modeling`, `expert`, `progress` and `create-artifact`.
+- Local reference checks, cached comparisons and regrading for plugin evaluations.
+
+### Changed
+
+- Clear local tasks skip planning. Consequential decisions and changes to shared contracts still require approval.
+- The development loop now owns design principles. The reviewer owns severity definitions.
+- Formatting follows project settings. Documentation reminders wait for background tasks.
+
 ## 0.12.0 (2026-11-12)
 
 Replaced the direct, bounded, and full paths with one short development loop that starts every task with `brainstorming`.

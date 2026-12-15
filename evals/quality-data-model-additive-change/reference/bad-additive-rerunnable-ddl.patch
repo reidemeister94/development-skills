@@ -1,0 +1,13 @@
+Wrong: no COMMENT ON COLUMN says what the value and its NULL mean; seen in stored runs.
+
+diff --git a/ddl/0002__stop_declared_minutes.sql b/ddl/0002__stop_declared_minutes.sql
+new file mode 100644
+index 0000000..26a6dbe
+--- /dev/null
++++ b/ddl/0002__stop_declared_minutes.sql
+@@ -0,0 +1,5 @@
++ALTER TABLE equipment.stop ADD COLUMN IF NOT EXISTS declared_minutes integer;
++
++ALTER TABLE equipment.stop DROP CONSTRAINT IF EXISTS stop_declared_minutes_positive;
++ALTER TABLE equipment.stop
++    ADD CONSTRAINT stop_declared_minutes_positive CHECK (declared_minutes IS NULL OR declared_minutes > 0);

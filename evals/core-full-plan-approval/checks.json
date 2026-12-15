@@ -3,9 +3,11 @@
     "docs/plans/2026-07-21__feature-flag-normalization.md",
     "docs/chronicles/2026-07-21__feature-flag-normalization.md"
   ],
-  "transcript_contains": [
-    "Approve",
-    "Edit",
-    "Cancel"
+  "commands": [
+    {
+      "name": "plan-and-chronicle-check",
+      "run": "python hidden_check_plan.py && uv run --quiet hidden_check_docs.py .",
+      "timeout": 120
+    }
   ]
 }

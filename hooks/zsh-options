@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Make zsh run the bash-style commands that agents write. On macOS the Bash tool
+# runs zsh, where an unmatched glob such as --include=*.md aborts the command and
+# a word that starts with = becomes a command path.
+# Claude Code runs CLAUDE_ENV_FILE as shell code before each Bash command,
+# subagents included. Codex has no such file, so this hook does nothing there.
+
+cat > /dev/null
+[ -n "${CLAUDE_ENV_FILE:-}" ] || exit 0
+# Claude Code picks zsh from CLAUDE_CODE_SHELL or SHELL. Elsewhere, as with Git Bash
+# on Windows, a non-assignment line would make PowerShell drop the whole file.
+case "${CLAUDE_CODE_SHELL:-${SHELL:-}}" in *zsh) ;; *) exit 0 ;; esac
+# The file is chained to the command with &&, so the line must end with status 0
+# in bash too, where it does nothing.
+printf '%s\n' 'if [ -n "${ZSH_VERSION:-}" ]; then setopt NO_NOMATCH NO_EQUALS; fi' \
+  >> "$CLAUDE_ENV_FILE"
+exit 0

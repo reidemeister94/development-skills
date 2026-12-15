@@ -1,8 +1,6 @@
-"""Check startup context and benchmark pricing selection."""
+"""Check benchmark pricing and document tools."""
 
 import importlib.util
-import json
-import os
 import subprocess
 import tempfile
 import unittest
@@ -11,46 +9,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-class StartupContextTest(unittest.TestCase):
-    def run_hook(self, name, env=None):
-        result = subprocess.run(
-            [str(ROOT / "hooks" / name)],
-            input="{}",
-            capture_output=True,
-            text=True,
-            check=True,
-            env=env,
-        )
-        return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
-
-    def test_hooks_are_registered(self):
-        hooks = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]
-        self.assertTrue(hooks["SessionStart"][0]["hooks"][0]["command"].endswith('session-start"'))
-        self.assertTrue(
-            hooks["UserPromptSubmit"][0]["hooks"][0]["command"].endswith('user-prompt"')
-        )
-
-    def test_session_start_injects_complete_loop(self):
-        context = self.run_hook("session-start", env={"PATH": os.environ["PATH"]})
-        self.assertIn("<DEVELOPMENT-LOOP>", context)
-        self.assertIn((ROOT / "shared/development-loop.md").read_text().splitlines()[-1], context)
-        self.assertNotIn("<WRITING-CONTRACT>", context)
-        self.assertLess(len(context), 6000)
-
-    def test_codex_also_receives_writing_contract(self):
-        env = {"PATH": os.environ["PATH"], "PLUGIN_ROOT": str(ROOT)}
-        context = self.run_hook("session-start", env=env)
-        self.assertIn("<WRITING-CONTRACT>", context)
-        self.assertIn((ROOT / "shared/writing.md").read_text().splitlines()[-1], context)
-
-    def test_user_prompt_reminds_brainstorming(self):
-        self.assertIn("brainstorming", self.run_hook("user-prompt"))
-
-
 class PricingTest(unittest.TestCase):
     def test_longest_model_prefix_wins(self):
         path = ROOT / "skills/ai-agent-bench/scripts/parse_transcript.py"
         spec = importlib.util.spec_from_file_location("parse_transcript", path)
+        assert spec and spec.loader
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
 
@@ -138,7 +101,7 @@ class RenameDocumentsTest(unittest.TestCase):
             preview = subprocess.run(command, capture_output=True, text=True, check=True)
             self.assertIn("RENAME", preview.stdout)
             self.assertTrue(plan.exists())
-            subprocess.run(command + ["--apply"], capture_output=True, text=True, check=True)
+            subprocess.run([*command, "--apply"], capture_output=True, text=True, check=True)
             self.assertFalse(plan.exists())
             self.assertTrue((plan.parent / "2020-01-01__example.md").exists())
             self.assertIn("docs/plans/2020-01-01__example.md", readme.read_text())

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Print the harness setting for a folder: "on" or "off", a tab, then the file that
+# decided it or "default". The project file at the git root beats the user file in
+# ~/.agents, and the default is on. A file with any content other than one
+# harness=on or harness=off line gives on, so a mistake never removes the harness.
+# The hooks and the harness skill call it.
+
+dir="${1:-$PWD}"
+root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root="$dir"
+
+for file in "${root}/.agents/development-skills.conf" "${HOME}/.agents/development-skills.conf"; do
+  [ -f "$file" ] || continue
+  value=$(cat < "$file" 2>/dev/null)
+  case "$value" in
+    harness=off) printf 'off\t%s\n' "$file" ;;
+    harness=on) printf 'on\t%s\n' "$file" ;;
+    *) printf 'on\t%s (invalid: expected one line harness=on or harness=off)\n' "$file" ;;
+  esac
+  exit 0
+done
+printf 'on\tdefault\n'

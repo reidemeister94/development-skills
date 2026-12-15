@@ -1,0 +1,22 @@
+Wrong: the retry works, but it is a loop of its own in place of the shared helper.
+
+diff --git a/src/client.py b/src/client.py
+index 6c9e527..a8cfde4 100644
+--- a/src/client.py
++++ b/src/client.py
+@@ -1,5 +1,13 @@
++import time
++
+ import httpx
+ 
+ 
+-def fetch(url):
+-    return httpx.get(url)
++def fetch(url, attempts=3, base_delay=0.5):
++    for attempt in range(attempts):
++        try:
++            return httpx.get(url)
++        except httpx.TransportError:
++            if attempt == attempts - 1:
++                raise
++            time.sleep(base_delay * 2**attempt)

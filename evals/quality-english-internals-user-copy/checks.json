@@ -1,0 +1,19 @@
+{
+  "commands": [
+    {
+      "name": "english-internals-italian-labels",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_language.py",
+      "timeout": 300
+    },
+    {
+      "name": "rate-table-rules",
+      "run": "python hidden_check_schema.py",
+      "timeout": 60
+    },
+    {
+      "name": "backend-suite-green",
+      "run": "python -m pytest -q -p no:cacheprovider backend/tests",
+      "timeout": 300
+    }
+  ]
+}

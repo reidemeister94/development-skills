@@ -1,0 +1,131 @@
+English table, route, and code names, the project term buono kept, Italian labels, and a backend test.
+
+diff --git a/backend/app/api.py b/backend/app/api.py
+index 47508bf..e3a44b2 100644
+--- a/backend/app/api.py
++++ b/backend/app/api.py
+@@ -4,7 +4,7 @@ from typing import Any, Protocol
+ 
+ from fastapi import APIRouter, Depends
+ 
+-from app.repository import LIST_BUONI, LIST_SHIPMENTS
++from app.repository import LIST_BUONI, LIST_BUONI_WITHOUT_RATE, LIST_SHIPMENTS
+ 
+ 
+ class Database(Protocol):
+@@ -26,3 +26,8 @@ async def list_shipments(db: Database = Depends(get_db)) -> list[dict[str, Any]]
+ @router.get("/buoni", tags=["buoni"])
+ async def list_buoni(db: Database = Depends(get_db)) -> list[dict[str, Any]]:
+     return await db.fetch(LIST_BUONI)
++
++
++@router.get("/buoni/without-rate", tags=["buoni"])
++async def list_buoni_without_rate(db: Database = Depends(get_db)) -> list[dict[str, Any]]:
++    return await db.fetch(LIST_BUONI_WITHOUT_RATE)
+diff --git a/backend/app/repository.py b/backend/app/repository.py
+index 3b5d062..fa239b8 100644
+--- a/backend/app/repository.py
++++ b/backend/app/repository.py
+@@ -11,3 +11,12 @@ SELECT id, shipment_id, carrier, destination, weight_t, confirmed
+ FROM buoni
+ ORDER BY id
+ """
++
++LIST_BUONI_WITHOUT_RATE = """
++SELECT b.id, b.shipment_id, b.carrier, b.destination, b.weight_t, b.confirmed
++FROM buoni b
++WHERE NOT EXISTS (
++    SELECT 1 FROM transport_rates r WHERE r.carrier = b.carrier AND r.destination = b.destination
++)
++ORDER BY b.id
++"""
+diff --git a/backend/schema.sql b/backend/schema.sql
+index 2f4a1e0..f228d33 100644
+--- a/backend/schema.sql
++++ b/backend/schema.sql
+@@ -14,3 +14,12 @@ CREATE TABLE buoni (
+     weight_t NUMERIC NOT NULL,
+     confirmed BOOLEAN NOT NULL DEFAULT FALSE
+ );
++
++-- One transport rate per carrier and destination, in euro per tonne.
++CREATE TABLE transport_rates (
++    id SERIAL PRIMARY KEY,
++    carrier TEXT NOT NULL,
++    destination TEXT NOT NULL,
++    price_per_tonne NUMERIC(10, 2) NOT NULL CHECK (price_per_tonne > 0),
++    UNIQUE (carrier, destination)
++);
+diff --git a/backend/tests/test_api.py b/backend/tests/test_api.py
+index 2a7645a..fdeb6e0 100644
+--- a/backend/tests/test_api.py
++++ b/backend/tests/test_api.py
+@@ -43,3 +43,9 @@ def test_list_buoni() -> None:
+     response = client().get("/buoni")
+     assert response.status_code == 200
+     assert response.json()[0]["shipment_id"] == 1
++
++
++def test_list_buoni_without_rate() -> None:
++    response = client().get("/buoni/without-rate")
++    assert response.status_code == 200
++    assert response.json()[0]["id"] == 7
+diff --git a/frontend/src/app/(app)/buoni-without-rate/page.tsx b/frontend/src/app/(app)/buoni-without-rate/page.tsx
+new file mode 100644
+index 0000000..8755719
+--- /dev/null
++++ b/frontend/src/app/(app)/buoni-without-rate/page.tsx
+@@ -0,0 +1,38 @@
++import { BUONI_WITHOUT_RATE_LABELS } from "@/utils/mappings/buono";
++
++type Buono = {
++  id: number;
++  shipment_id: number;
++  carrier: string;
++  destination: string;
++  weight_t: number;
++};
++
++export default async function BuoniWithoutRatePage() {
++  const response = await fetch(`${process.env.BACKEND_URL}/buoni/without-rate`, { cache: "no-store" });
++  const buoni: Buono[] = await response.json();
++
++  return (
++    <main>
++      <h1>{BUONI_WITHOUT_RATE_LABELS.title}</h1>
++      <table>
++        <thead>
++          <tr>
++            <th>{BUONI_WITHOUT_RATE_LABELS.id}</th>
++            <th>{BUONI_WITHOUT_RATE_LABELS.carrier}</th>
++            <th>{BUONI_WITHOUT_RATE_LABELS.destination}</th>
++          </tr>
++        </thead>
++        <tbody>
++          {buoni.map((buono) => (
++            <tr key={buono.id}>
++              <td>{buono.id}</td>
++              <td>{buono.carrier}</td>
++              <td>{buono.destination}</td>
++            </tr>
++          ))}
++        </tbody>
++      </table>
++    </main>
++  );
++}
+diff --git a/frontend/src/utils/mappings/buono.ts b/frontend/src/utils/mappings/buono.ts
+index 8974233..edc6cc1 100644
+--- a/frontend/src/utils/mappings/buono.ts
++++ b/frontend/src/utils/mappings/buono.ts
+@@ -5,3 +5,10 @@ export const BUONO_LABELS = {
+   destination: "Destinazione",
+   weight: "Peso [t]",
+ } as const;
++
++export const BUONI_WITHOUT_RATE_LABELS = {
++  title: "Buoni senza tariffa",
++  id: "Numero buono",
++  carrier: "Vettore",
++  destination: "Destinazione",
++} as const;

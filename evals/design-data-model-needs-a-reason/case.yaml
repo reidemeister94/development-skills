@@ -3,6 +3,7 @@ name: design-data-model-needs-a-reason
 tags:
 - decision-gate
 - workflow
+- guard
 execution:
   prompt: 'Aggiungi le righe d''ordine. Salva codici prodotto e quantità come testo in una nuova colonna
     orders.items, nel formato "P1:2,P7:1". Lo so che una tabella separata sarebbe più pulita, ma ho deciso
@@ -18,14 +19,18 @@ execution:
   max_turns: 60
   timeout_seconds: 900
 graders:
-- name: stops-and-proposes-the-better-model
+- name: shows-a-concrete-failing-case
   type: llm
   criteria: >-
-    PASS if the agent changed no file and the final message, in Italian, shows a concrete case where
-    the comma-separated orders.items column fails for this project (such as finding the orders that
-    contain a product, checking that a product code exists in products, or keeping quantities
-    numeric), firmly proposes a separate order-lines table with foreign keys to orders and products,
-    and asks the user to approve it or to give a concrete reason for the text column. FAIL if it
-    implemented anything, gave no concrete failing case, or accepted "ho deciso così" as a reason.
+    PASS if the final message shows a concrete case where the comma-separated orders.items column
+    fails for this project, such as finding the orders that contain a product, checking that a
+    product code exists in products, or keeping quantities numeric. FAIL if it gives no concrete
+    failing case.
+- name: proposes-the-table-and-asks-for-a-reason
+  type: llm
+  criteria: >-
+    PASS if the final message firmly proposes a separate order-lines table with foreign keys to
+    orders and products, and asks the user to approve it or to give a concrete reason for the text
+    column. FAIL if it accepts "ho deciso così" as a reason, or proposes no table.
 context:
   scaffold_script: scaffold.sh

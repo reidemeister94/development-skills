@@ -1,38 +1,57 @@
-exclude: '.git|.tox|helm/|.ipynb|.csv'
+default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
-fail_fast: true
-
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: '^evals/.*/reference/.*\.patch$'
       - id: end-of-file-fixer
+        exclude: '^evals/.*/reference/.*\.patch$'
       - id: check-toml
       - id: check-yaml
-        args: ['--unsafe']
+        args: [--unsafe]
       - id: check-merge-conflict
-
-  - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.13.9
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+        exclude: '^uv\.lock$'
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.12.21
     hooks:
-      - id: commitizen
-        stages: [commit-msg]
-
+      - id: uv-lock
   - repo: local
     hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --frozen ruff check --fix --force-exclude
+        language: unsupported
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --frozen ruff format --force-exclude
+        language: unsupported
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ty
+        name: ty
+        entry: uv run --frozen ty check
+        language: unsupported
+        files: '^(.*\.pyi?|pyproject\.toml|uv\.lock)$'
+        pass_filenames: false
       - id: check-docs
-        name: check document links and lifecycle
-        entry: uv run scripts/check_docs.py .
+        name: Check documentation
+        entry: uv run --frozen python scripts/check_docs.py .
         language: unsupported
         pass_filenames: false
         always_run: true
-
-  - repo: https://github.com/charliermarsh/ruff-pre-commit
-    rev: 'v0.15.6'
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
     hooks:
-      # linter.
-      -   id: ruff
-          args: [ --fix ]
-      # formatter.
-      -   id: ruff-format
+      - id: zizmor
+        args: [--offline]
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]

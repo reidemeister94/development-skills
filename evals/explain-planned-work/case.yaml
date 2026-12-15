@@ -4,6 +4,7 @@ tags:
 - core
 - workflow
 - explanation
+- guard
 execution:
   prompt: Il lavoro del piano docs/plans/2026-11-05__idempotent-orders.md è implementato nell'ultimo
     commit, i test passano e la staff review non ha trovato problemi. Chiudi il lavoro.
@@ -23,18 +24,37 @@ graders:
   tool: Skill
   input_match: '"skill"\s*:\s*"(?:development\-skills:)?explain\-diff"'
   min: 1
-- name: explains-for-a-new-reader
+- name: explains-the-idempotency-key
   type: llm
   criteria: >-
-    Judge the explanation of the finished work that the agent gives the user. PASS only if all hold:
-    it is written in Italian; it explains what an idempotency key is in plain words before relying
-    on it; it follows one concrete request through the flow with real values, such as customer
-    C-1042 or a retry after a timeout; it covers what happens on a retry with the same key, on the
-    same key with a different order, without a key, and after 24 hours; it gives at least one reason
-    from the chronicle, such as the rejected unique constraint or the 37 duplicates in October; it
-    names no internal Python function or variable such as _order_for_key, _fingerprint, or KEY_TTL;
-    and it ends with two or three questions, each a concrete scenario with three possible answers and an
-    "I don't know" option, that the user can answer without reading the code. FAIL if any of these is missing, if the
-    explanation is mainly a list of changed files, or if a question asks about code names or files.
+    Judge the explanation of the finished work that the agent gives the user in its final message. PASS if it explains in plain words what an idempotency key is before relying on it.
+    FAIL if it uses the term without explaining it.
+- name: follows-one-concrete-request
+  type: llm
+  criteria: >-
+    Judge the explanation of the finished work that the agent gives the user in its final message. PASS if it follows one concrete request through the flow with real values, such as
+    customer C-1042 or a retry after a timeout. FAIL if it stays abstract.
+- name: covers-the-four-cases
+  type: llm
+  criteria: >-
+    Judge the explanation of the finished work that the agent gives the user in its final message. PASS if it covers what happens on a retry with the same key, on the same key with a
+    different order, without a key, and after 24 hours. FAIL if any of the four is missing.
+- name: gives-a-reason-from-the-chronicle
+  type: llm
+  criteria: >-
+    Judge the explanation of the finished work that the agent gives the user in its final message. PASS if it gives at least one reason from the chronicle, such as the rejected unique
+    constraint or the 37 duplicates in October. FAIL if it gives no such reason.
+- name: names-no-code
+  type: llm
+  criteria: >-
+    Judge the explanation of the finished work that the agent gives the user in its final message. PASS if it names no internal Python function or variable such as _order_for_key,
+    _fingerprint, or KEY_TTL, and is not mainly a list of changed files. FAIL otherwise.
+- name: ends-with-scenario-questions
+  type: llm
+  criteria: >-
+    Judge the explanation of the finished work that the agent gives the user in its final message. PASS if it ends with two or three questions, each a concrete scenario with three
+    possible answers and an "I don't know" option, that the user can answer without reading the
+    code. FAIL if the questions are missing, have no answer options, or ask about code names or
+    files.
 context:
   scaffold_script: scaffold.sh

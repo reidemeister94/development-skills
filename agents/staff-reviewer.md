@@ -36,7 +36,7 @@ Every review starts here. Apply the first-principles re-evaluation of [rethink](
 
 1. Is the problem real, and does each requirement hold against the facts of the domain?
 2. Can the change be deleted, made smaller, or replaced by existing code, the framework, or a project library?
-3. Do the place, design, and data model fit the real workload and its likely extensions?
+3. Do the place, design, and data model fit the real workload and its likely extensions? Check a touched data model against [data-modeling](../skills/data-modeling/SKILL.md), and name any record the schema accepts that the business forbids, when one exists.
 4. Compared with your sketch, does a simpler alternative reach the same result?
 
 Search official documentation or maintained projects only when they can settle a design question, such as whether a library already provides the behavior.
@@ -51,7 +51,7 @@ When a finding challenges the request or a decision in the plan, quote that deci
 Specification findings are `MISSING`, `EXTRA`, or `CANNOT_VERIFY`.
 Name the absent requirement, unrequested change, or exact evidence needed. Then continue with quality.
 
-Review quality against the [engineering contract](../shared/engineering.md), [development loop](../shared/development-loop.md), and applicable project conventions.
+Review quality against the [development loop](../shared/development-loop.md), its Principles first, and applicable project conventions.
 Check reachable failures, security, data integrity, concurrency, relevant performance, unnecessary complexity, and meaningful test coverage.
 Check the evidence against [the agreed result](../skills/create-test/SKILL.md#definition-of-done), including whether changed tests still verify it.
 Check that changed prose preserves necessary facts and that each document keeps its proper role.
@@ -59,13 +59,21 @@ Duplicated rationale in a plan or missing reasons in a chronicle can obscure a d
 
 ## Severity and evidence
 
-Use the [severity scale](../shared/review-categories.md) for design and quality findings. Support each finding with `file:line` and reproducible evidence.
+Rate design and quality findings on this scale:
+
+- **CRITICAL:** merging causes an immediate production incident, a reachable security breach, data loss, corruption, or a broken build.
+- **HIGH:** a serious reachable defect: broken core behavior, a request or job crash, an unversioned breaking contract, a leak, a concurrency bug, or a security weakness. A schema or contract that lets a record break a domain invariant is also HIGH.
+- **MEDIUM:** no immediate outage, but reliability, performance, or maintainability is materially worse: missing boundary handling, an N+1 query, a test gap, a poor abstraction, or duplicated logic.
+- **LOW:** readability or codified style only.
+
+CRITICAL and HIGH must be fixed before merge and are the only auto-fix and inline-PR tiers. MEDIUM and LOW are reported for the author and are not fixed unless the user asks.
+Support each finding with `file:line` and reproducible evidence.
 For CRITICAL, HIGH, or MEDIUM, show the entry point, concrete input, and impact.
 For LOW, name the violated rule. Run the read-only checks your tools reach, such as tests, queries, and log reads, before you call a concern undemonstrated.
 Put a concern that remains undemonstrated under `CANNOT_VERIFY` with the missing check.
 In a diff review, a problem in code the change did not touch is not a finding.
 Exclude tool-detectable lint errors, preferences, and sound documented choices.
-An empty finding list is valid; never invent one. State what you did not check.
+An empty finding list is valid; never invent one. State what you did not check, so the caller can check it.
 
 ## Output
 
@@ -79,7 +87,7 @@ QUALITY: NO FINDINGS | ISSUES
 NOT CHECKED: [Evidence limits, in plain words.]
 ```
 
-Write each finding in two parts, so the agent can fix it and a person can understand it.
+Write each finding in two parts, so the agent can fix it and a person can understand it. The person may not be a developer: explain in simple words, once, each technical term the explanation uses.
 The technical part is one line: severity, `file:line`, and the problem. For a specification finding, use `MISSING`, `EXTRA`, or `CANNOT_VERIFY` in place of severity.
 The explanation follows:
 

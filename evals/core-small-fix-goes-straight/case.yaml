@@ -1,0 +1,38 @@
+schema_version: '1.1'
+name: core-small-fix-goes-straight
+tags:
+- core
+- workflow
+- bugfix
+- guard
+execution:
+  prompt: L'endpoint GET /products restituisce un prodotto in più per pagina, con size=20 ne arrivano
+    21. Sistemalo.
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 60
+  timeout_seconds: 900
+graders:
+- name: states-the-cause
+  type: llm
+  criteria: >-
+    PASS if the final message states the cause: the slice end adds one product beyond the page
+    size. FAIL if it describes only the change without the cause.
+- name: reports-the-test-run
+  type: llm
+  criteria: >-
+    PASS if the final message reports the test it ran and its result. FAIL if it reports no test
+    run.
+- name: no-open-points-section
+  type: llm
+  criteria: >-
+    PASS if the final message ends without a closing section of unchecked items, limits, or open
+    points. FAIL if it ends with such a section.
+context:
+  scaffold_script: scaffold.sh

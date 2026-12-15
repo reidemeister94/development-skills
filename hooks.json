@@ -1,0 +1,9 @@
+{
+  "development-skills": {
+    "SessionStart": [{ "type": "command", "command": "./hooks/antigravity SessionStart", "timeout": 10 }],
+    "PreInvocation": [{ "type": "command", "command": "./hooks/antigravity PreInvocation", "timeout": 10 }],
+    "PreToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "./hooks/antigravity PreToolUse", "timeout": 10 }] }],
+    "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "./hooks/antigravity PostToolUse", "timeout": 40 }] }],
+    "Stop": [{ "type": "command", "command": "./hooks/antigravity Stop", "timeout": 15 }]
+  }
+}

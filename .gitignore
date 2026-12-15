@@ -12,7 +12,6 @@ build/
 *.egg
 .venv/
 venv/
-uv.lock
 
 # IDE
 .idea/
@@ -30,7 +29,11 @@ AGENTS.override.md
 
 # Testing workspaces (ephemeral eval data)
 *-workspace/
+/results/
 
 # Environment
 .env
 .env.local
+
+.coverage*
+htmlcov/

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Stop hook: ask once for align-docs when a task that ran brainstorming changed project files
+# and align-docs has not run since.
+# It never blocks twice in a row, with the harness off, after a final question to the user,
+# or while a background agent or command still runs: its result starts the next step.
+
+INPUT=$(cat)
+PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+active_re='"stop_hook_active"[[:space:]]*:[[:space:]]*true'
+[[ "$INPUT" =~ $active_re ]] && exit 0
+
+session_re='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
+[[ "$INPUT" =~ $session_re ]] || exit 0
+snapshot="${TMPDIR:-/tmp}/development-skills-task/${BASH_REMATCH[1]}"
+[ -f "$snapshot" ] || exit 0
+
+cwd_re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*)"'
+if [[ "$INPUT" =~ $cwd_re ]]; then cwd="${BASH_REMATCH[1]}"; else cwd="$PWD"; fi
+harness=$("${PLUGIN_ROOT}/hooks/harness-setting" "$cwd" | cut -f1)
+[ "$harness" = "off" ] && exit 0
+
+transcript_re='"transcript_path"[[:space:]]*:[[:space:]]*"([^"]*)"'
+[[ "$INPUT" =~ $transcript_re ]] || exit 0
+transcript="${BASH_REMATCH[1]}"
+[ -f "$transcript" ] || exit 0
+
+# The line of the last load of a skill: the Skill tool in Claude Code, a file read in Codex.
+last_load() {
+  grep -n -E "\"skill\"[[:space:]]*:[[:space:]]*\"(development-skills:)?$1\"|skills/$1/SKILL\.md" "$transcript" |
+    tail -n 1 | cut -d: -f1
+}
+brainstorming=$(last_load brainstorming)
+[ -n "$brainstorming" ] || exit 0
+align=$(last_load align-docs)
+[ -n "$align" ] && [ "$align" -gt "$brainstorming" ] && exit 0
+
+# A background agent or command has not reported yet: the task goes on when its result arrives.
+# Claude Code records each launch id; the result comes back as <task-id>id</task-id>, and a
+# task that TaskStop ended leaves "stopped task: id" with no result.
+launch_re='"(agentId|backgroundTaskId)"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
+while IFS= read -r line; do
+  [[ "$line" =~ $launch_re ]] || continue
+  grep -qE "<task-id>${BASH_REMATCH[2]}</task-id>|stopped task: ${BASH_REMATCH[2]}" "$transcript" || exit 0
+done < <(grep -E '"status"[[:space:]]*:[[:space:]]*"async_launched"|"backgroundTaskId"' "$transcript")
+
+# Files changed since the user's message, as hooks/user-prompt recorded them.
+now=$("${PLUGIN_ROOT}/hooks/user-prompt" --snapshot "$cwd")
+[ "$now" = "$(cat "$snapshot")" ] && exit 0
+
+# A final question waits for the user: align-docs runs after the answer.
+message_re='"last_assistant_message"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)"'
+if [[ "$INPUT" =~ $message_re ]]; then
+  message="${BASH_REMATCH[1]}"
+  while [[ "$message" =~ (\\[nrt]|[[:space:]])$ ]]; do message="${message%"${BASH_REMATCH[1]}"}"; done
+  [[ "$message" == *"?" ]] && exit 0
+fi
+
+reason="This task ran brainstorming and changed project files, and align-docs has not run since. Run the align-docs skill in normal mode now. Then give your final message again: it stands alone, with the result of the task, its evidence, and any question for the user."
+printf '{"decision":"block","reason":"%s"}\n' "$reason"
+exit 0

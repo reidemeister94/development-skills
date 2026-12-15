@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Ask for schema review at most twice per agent. A missed skill load must not stall work.
+INPUT=$(cat)
+PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SKILL="${PLUGIN_ROOT}/skills/data-modeling/SKILL.md"
+[ -f "$SKILL" ] || exit 0
+
+session_re='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
+[[ "$INPUT" =~ $session_re ]] || exit 0
+state="${TMPDIR:-/tmp}/development-skills-data-modeling/${BASH_REMATCH[1]}"
+agent_re='"agent_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
+if [[ "$INPUT" =~ $agent_re ]]; then key="${BASH_REMATCH[1]}"; else key="main"; fi
+mkdir -p "$state" 2>/dev/null || exit 0
+
+tool_re='"tool_name"[[:space:]]*:[[:space:]]*"([A-Za-z_]+)"'
+[[ "$INPUT" =~ $tool_re ]] && tool="${BASH_REMATCH[1]}" || tool=""
+
+# A typed /development-skills:data-modeling or $data-modeling loads the skill with no tool call.
+event_re='"hook_event_name"[[:space:]]*:[[:space:]]*"UserPromptSubmit"'
+mention_re='(^|[^A-Za-z0-9_-])[/$](development-skills:)?data-modeling'
+if [[ "$INPUT" =~ $event_re ]]; then
+  [[ "$INPUT" =~ $mention_re ]] && touch "${state}/loaded-${key}"
+  exit 0
+fi
+
+# Loading the skill unlocks: the Skill tool in Claude Code, a file or shell read in Codex.
+skill_re='"skill"[[:space:]]*:[[:space:]]*"(development-skills:)?data-modeling"'
+if { [ "$tool" = "Skill" ] && [[ "$INPUT" =~ $skill_re ]]; } ||
+  { [[ "$tool" =~ ^(Read|Bash)$ ]] && [[ "$INPUT" == *skills/data-modeling* ]]; }; then
+  touch "${state}/loaded-${key}"
+  exit 0
+fi
+[ -e "${state}/loaded-${key}" ] && exit 0
+
+shopt -s nocasematch
+ddl_re='(create|alter)[[:space:]]+table'
+migration_re='(^|/)(alembic|migrations)/[^"\\]*\.py'
+schema_write=false
+case "$tool" in
+  Write | Edit | MultiEdit)
+    path_re='"file_path"[[:space:]]*:[[:space:]]*"([^"]*)"'
+    if [[ "$INPUT" =~ $path_re ]]; then
+      path="${BASH_REMATCH[1]}"
+      cwd_re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*)"'
+      if [[ "$path" != /* ]] && [[ "$INPUT" =~ $cwd_re ]]; then path="${BASH_REMATCH[1]}/${path}"; fi
+      if [[ "$path" =~ $migration_re ]]; then
+        schema_write=true
+      elif [[ "$path" == *.sql ]]; then
+        # An edit can change a table whose CREATE TABLE is already in the file.
+        if [[ "$INPUT" =~ $ddl_re ]] || grep -qiE "$ddl_re" "$path" 2>/dev/null; then schema_write=true; fi
+      fi
+    fi
+    ;;
+  apply_patch)
+    patch_py_re='\*\*\* (Add|Update) File: ([^"\\]*/)?(alembic|migrations)/[^"\\]*\.py'
+    sql_patch_re='\*\*\* (Add|Update) File: [^"\\]*\.sql'
+    if [[ "$INPUT" =~ $patch_py_re ]]; then
+      schema_write=true
+    elif [[ "$INPUT" =~ $sql_patch_re ]]; then
+      cwd_re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*)"'
+      [[ "$INPUT" =~ $cwd_re ]] && cwd="${BASH_REMATCH[1]}" || cwd="."
+      # An update can change a table whose CREATE TABLE stays outside the patch context.
+      while IFS= read -r path; do
+        [[ "$path" == /* ]] || path="${cwd}/${path}"
+        grep -qiE "$ddl_re" "$path" 2>/dev/null && schema_write=true
+      done < <(grep -oE '\*\*\* Update File: [^"\\]*\.sql' <<<"$INPUT" | sed 's/^\*\*\* Update File: //')
+      [[ "$INPUT" =~ $ddl_re ]] && schema_write=true
+    fi
+    ;;
+  Bash)
+    sink_re='(>|tee[[:space:]]+(-a[[:space:]]+)?)[[:space:]]*[^[:space:]|;&]*\.sql|psql|apply_patch'
+    if [[ "$INPUT" =~ $ddl_re ]] && [[ "$INPUT" =~ $sink_re ]]; then schema_write=true; fi
+    ;;
+esac
+shopt -u nocasematch
+$schema_write || exit 0
+
+refusals=$(find "$state" -name "denied-${key}-*" 2>/dev/null | wc -l | tr -d ' ')
+[ "$refusals" -lt 2 ] || exit 0
+touch "${state}/denied-${key}-$((refusals + 1))"
+
+reason="This change may create or alter a table. Load data-modeling or read ${SKILL} and check the design before retrying. Resolve any HIGH or CRITICAL defect before changing the schema."
+reason="${reason//\\/\\\\}"
+reason="${reason//\"/\\\"}"
+printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$reason"
+exit 0

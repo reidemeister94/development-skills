@@ -1,0 +1,2 @@
+# A single space represents a blank context line in unified diffs.
+evals/*/reference/*.patch whitespace=-blank-at-eol

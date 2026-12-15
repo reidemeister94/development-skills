@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Best-effort PostToolUse formatting for changed files; repository verification remains authoritative.
+# Run only formatters configured by the project.
 # Claude edit tools expose one file path. Codex apply_patch embeds multiple paths in escaped patch text,
 # so that branch uses Python only to decode and extract add/update headers.
 
@@ -54,35 +55,74 @@ find_ruff() {
   return 1
 }
 
+# Print the first directory, from the file's own up to the repository root, that holds one of
+# the named files; a name may end in * to match any suffix.
+find_config() {
+  local dir name match
+  dir=$(cd "$(dirname "$1")" 2>/dev/null && pwd) || return 1
+  shift
+  while :; do
+    for name in "$@"; do
+      for match in "$dir"/$name; do
+        [ -e "$match" ] && echo "$match" && return 0
+      done
+    done
+    [ -e "$dir/.git" ] || [ "$dir" = "/" ] && return 1
+    dir=$(dirname "$dir")
+  done
+}
+
+ruff_configured() {
+  local found
+  found=$(find_config "$1" ruff.toml .ruff.toml pyproject.toml) || return 1
+  case "$found" in
+    *pyproject.toml) grep -q '^\[tool\.ruff' "$found" ;;
+  esac
+}
+
+biome_configured() { find_config "$1" biome.json biome.jsonc >/dev/null; }
+
+prettier_configured() {
+  local found
+  find_config "$1" ".prettierrc*" "prettier.config.*" >/dev/null && return 0
+  found=$(find_config "$1" package.json) && grep -q '"prettier"' "$found"
+}
+
 format_file() {
   local FILE_PATH="$1"
   [ ! -f "$FILE_PATH" ] && return 0
   local EXT="${FILE_PATH##*.}"
   case "$EXT" in
     py)
-      RUFF=$(find_ruff) && "$RUFF" format --quiet "$FILE_PATH" 2>/dev/null || true
+      ruff_configured "$FILE_PATH" && RUFF=$(find_ruff) && "$RUFF" format --quiet "$FILE_PATH" 2>/dev/null || true
       ;;
-    ts|tsx|js|jsx|mjs|cjs)
-      FMT=$(find_cmd biome) && "$FMT" format --write "$FILE_PATH" 2>/dev/null ||
-      FMT=$(find_cmd prettier) && "$FMT" --write --log-level error "$FILE_PATH" 2>/dev/null || true
+    ts|tsx|js|jsx|mjs|cjs|css|scss|less|graphql|json|jsonc)
+      if biome_configured "$FILE_PATH" && FMT=$(find_cmd biome); then
+        "$FMT" format --write "$FILE_PATH" 2>/dev/null || true
+      elif prettier_configured "$FILE_PATH" && FMT=$(find_cmd prettier); then
+        "$FMT" --write --log-level error "$FILE_PATH" 2>/dev/null || true
+      fi
       ;;
     java)
+      find_config "$FILE_PATH" .google-java-format .google-java-format.xml >/dev/null || return 0
       command -v google-java-format &>/dev/null && google-java-format --replace "$FILE_PATH" 2>/dev/null || true
       ;;
     kt|kts)
-      command -v ktfmt &>/dev/null && ktfmt "$FILE_PATH" 2>/dev/null ||
-      command -v ktlint &>/dev/null && ktlint --format "$FILE_PATH" 2>/dev/null || true
+      if find_config "$FILE_PATH" .ktfmt >/dev/null && command -v ktfmt >/dev/null; then
+        ktfmt "$FILE_PATH" 2>/dev/null || true
+      elif find_config "$FILE_PATH" .ktlint >/dev/null || grep -q 'ktlint_' "$(find_config "$FILE_PATH" .editorconfig)" 2>/dev/null; then
+        command -v ktlint >/dev/null && ktlint --format "$FILE_PATH" 2>/dev/null || true
+      fi
       ;;
     swift)
-      command -v swift-format &>/dev/null && swift-format format --in-place "$FILE_PATH" 2>/dev/null ||
-      command -v swiftformat &>/dev/null && swiftformat "$FILE_PATH" 2>/dev/null || true
-      ;;
-    css|scss|less|graphql|json|jsonc)
-      FMT=$(find_cmd biome) && "$FMT" format --write "$FILE_PATH" 2>/dev/null ||
-      FMT=$(find_cmd prettier) && "$FMT" --write --log-level error "$FILE_PATH" 2>/dev/null || true
+      if find_config "$FILE_PATH" .swift-format >/dev/null && command -v swift-format >/dev/null; then
+        swift-format format --in-place "$FILE_PATH" 2>/dev/null || true
+      elif find_config "$FILE_PATH" .swiftformat >/dev/null && command -v swiftformat >/dev/null; then
+        swiftformat "$FILE_PATH" 2>/dev/null || true
+      fi
       ;;
     html|vue|svelte|yaml|yml)
-      FMT=$(find_cmd prettier) && "$FMT" --write --log-level error "$FILE_PATH" 2>/dev/null || true
+      prettier_configured "$FILE_PATH" && FMT=$(find_cmd prettier) && "$FMT" --write --log-level error "$FILE_PATH" 2>/dev/null || true
       ;;
   esac
 }

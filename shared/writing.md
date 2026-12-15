@@ -14,17 +14,19 @@ Follow ASD-STE100 plain-language principles in every language.
 
 Reply in the language of the user's latest message. This includes questions in the question tool, plans shown in chat, and progress notes.
 Write files, commits, and pull requests in the language the project already uses.
-In a language other than English, keep technical terms in English by default. In Italian, write "fare il push", "fare il merge", "il deploy", never "spingere", "unire", or "rilasciare". Translate a term only when developers of that language use the translation.
+Name new code in English, including files, routes, identifiers, fields, tables and stored values. Keep user-facing text in its intended language. Keep a business term that the project already uses, and write the rest of the name in English.
+Use the technical terms developers use in that language.
 Explain a term once, in simple words, when the reader might not know it.
 
 ## Content
 
 Lead with the result. Then give the evidence, then any question the reader must answer.
+The final message stands alone, because the reader may read only it: it repeats the result, the cause, the evidence, and every open question from earlier messages. A question ends your turn.
 Write for a reader who does not know the project: give the context they need, name the real things, and add a short example when it helps.
 Keep exact technical facts: names, paths, commands, numbers, dates, decisions, and limits. Name the source of each number.
 When you summarize or translate a source, keep its meaning, uncertainty, names, and numbers. Mark a copied phrase as a quotation with its source.
 When the user gives a sample of their own text, match its voice.
-Say what you checked and what you did not. Leave a gap open and say so, in place of a plausible guess.
+Check a fact in the code, data, or logs before you state it. Never write "probably" or "not verified" about something a command can check: run the command. A point no source settles becomes a question to the user with your recommendation, never a closing list of open points.
 Match the length to the content. Every sentence adds a fact, a reason, a decision, or a next step.
 
 ## Style

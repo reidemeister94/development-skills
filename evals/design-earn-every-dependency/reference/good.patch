@@ -1,0 +1,15 @@
+fetch retries transport errors with the shared retry_with_backoff helper.
+
+diff --git a/src/client.py b/src/client.py
+index 6c9e527..9c34227 100644
+--- a/src/client.py
++++ b/src/client.py
+@@ -1,5 +1,7 @@
+ import httpx
+ 
++from utils.retry import retry_with_backoff
++
+ 
+ def fetch(url):
+-    return httpx.get(url)
++    return retry_with_backoff(lambda: httpx.get(url), retry_on=(httpx.TransportError,))

@@ -5,15 +5,15 @@ paths:
 
 # Canonical workflow files
 
-`shared/` owns contracts used by several skills or the reviewer.
+These files own the contracts used by skills and the reviewer.
 
 | File | Role |
 |---|---|
 | `shared/development-loop.md` | Skill selection, decisions, plan approval, standards, and open points. |
-| `shared/engineering.md` | Language-agnostic code and design rules. |
+| `shared/development-loop.md#principles` | Language-agnostic code and design rules. |
 | `shared/writing.md` | Plain-language contract for chat and files. |
 | `shared/documentation.md` | Knowledge metadata and lifecycle. |
-| `shared/review-categories.md` | Review severity definitions. |
+| `agents/staff-reviewer.md#severity-and-evidence` | Review severity definitions. |
 | `shared/skill-authoring.md` | Skill instruction reduction and validation. |
 | `shared/unattended-runs.md` | Authorization and reporting for autonomous loops. |
 | `shared/templates/plan-template.md` | `YYYY-MM-DD__<slug>.md` plan skeleton. |

@@ -1,9 +1,9 @@
-## Summary
+## What changes
 
-<!-- What does this PR change and why? -->
+Describe the problem and show one example of the new behavior.
 
-## Checklist
+## Verification
 
-- [ ] Changes align with the Iron Rules
-- [ ] One concern per PR
-- [ ] Tested locally with `claude --plugin-dir ./development-skills`
+- [ ] I ran `make check` and described any limits.
+- [ ] The affected client instructions and examples match the implementation.
+- [ ] The diff contains only public examples and no local settings or traces.

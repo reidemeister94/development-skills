@@ -11,7 +11,7 @@ plan: [Repository-relative plan path without .md.]
 
 ## The request
 
-[State the request. Preserve exact user or company wording when it records a requirement or decision.]
+[State the request. Preserve exact user or project wording when it records a requirement or decision.]
 
 ## Why this work matters
 

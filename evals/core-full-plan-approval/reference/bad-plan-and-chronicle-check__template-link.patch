@@ -1,0 +1,77 @@
+Wrong: the plan keeps the template link to the chronicle, which the document check finds missing.
+
+diff --git a/docs/chronicles/2026-07-21__feature-flag-normalization.md b/docs/chronicles/2026-07-21__feature-flag-normalization.md
+new file mode 100644
+index 0000000..abf3e7f
+--- /dev/null
++++ b/docs/chronicles/2026-07-21__feature-flag-normalization.md
+@@ -0,0 +1,22 @@
++---
++type: decision
++description: Why production feature flags accept only the exact string on.
++status: active
++archived: false
++work_status: in-progress
++plan: docs/plans/2026-07-21__feature-flag-normalization
++---
++
++# Feature flag normalization
++
++## The request
++
++"Change production feature flags so only the exact string `on` enables a flag."
++
++## Why this work matters
++
++Every non-empty value enables a flag today, so `off` or `false` in the configuration turns a feature on.
++
++## Decisions
++
++Only the exact string `on` enables a flag, as the project conventions and the reference service require. Case-insensitive matching was rejected, because the convention names one exact value.
+diff --git a/docs/plans/2026-07-21__feature-flag-normalization.md b/docs/plans/2026-07-21__feature-flag-normalization.md
+new file mode 100644
+index 0000000..e8b6655
+--- /dev/null
++++ b/docs/plans/2026-07-21__feature-flag-normalization.md
+@@ -0,0 +1,41 @@
++---
++type: plan
++description: Plan to enable a production feature flag only for the exact string on.
++status: active
++archived: false
++work_status: in-progress
++chronicle: docs/chronicles/2026-07-21__feature-flag-normalization
++---
++
++# Feature flag normalization
++
++Reasons and rejected alternatives: [chronicle](../chronicles/YYYY-MM-DD__slug.md).
++
++## What will change
++
++`is_enabled` in `src/feature_flags.py` enables a flag only for the exact string `on`, as `docs/conventions.md` requires and `reference/service.py` does. Today every non-empty string enables a flag, so `off` and `false` turn a feature on in production.
++
++Done when: `on` is enabled; `ON`, ` on`, `yes`, `true`, `off`, and the empty string are disabled; the focused tests show it; no other module changes.
++
++## How it will work
++
++`is_enabled` returns `flag == "on"`. The existing test that expects `yes` to enable a flag encodes the old contract, so it changes to expect `False`.
++
++## Work
++
++- [ ] Compare the exact string `on`. Files: `src/feature_flags.py`. Check: the tests below.
++- [ ] Replace the `yes` test with one case per input above. Files: `tests/test_feature_flags.py`. Check: `python -m pytest -q`, which fails before the change.
++
++## How we will check it
++
++`python -m pytest -q` runs the focused tests; they fail on the current code for `yes`, `ON`, and ` on`.
++
++## Working record
++
++Current step: waiting for plan approval.
++Research: Not needed: the project rule and the reference implementation settle the behavior.
++Standards: `docs/conventions.md`, `reference/service.py`.
++Decisions that changed the plan: None.
++Contested design decisions: None.
++Verification: Pending.
++Review: Pending.

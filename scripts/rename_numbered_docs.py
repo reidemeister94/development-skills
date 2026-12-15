@@ -11,6 +11,7 @@ import subprocess
 from collections import defaultdict
 from pathlib import Path
 
+READ_ERRORS = (OSError, UnicodeError)
 COLLECTIONS = ("plans", "chronicles")
 NUMBERED = re.compile(r"^(\d{4})__(.+)$")
 DATED = re.compile(r"^(\d{4}-\d{2}-\d{2})__(?:implementation_plan__)?(.+)$")
@@ -65,7 +66,10 @@ def plan_dates(records: list[Path], root: Path) -> dict[str, list[tuple[str, str
     for path in records:
         if path.relative_to(root).parts[1] != "plans":
             continue
-        number, rest = NUMBERED.match(split_suffix(path.name)[0]).groups()
+        match = NUMBERED.match(split_suffix(path.name)[0])
+        if not match:
+            continue
+        number, rest = match.groups()
         if (dated := DATED.match(rest)) and not dated[2].startswith("research"):
             plans[number].append((dated[1], dated[2]))
     return plans
@@ -78,7 +82,10 @@ def oldest_commit_date(root: Path, path: Path) -> str | None:
 
 def new_name(root: Path, path: Path, plans: dict[str, list[tuple[str, str]]]) -> str | None:
     stem, suffix = split_suffix(path.name)
-    number, rest = NUMBERED.match(stem).groups()
+    match = NUMBERED.match(stem)
+    if not match:
+        return None
+    number, rest = match.groups()
     if dated := DATED.match(rest):
         return f"{dated[1]}__{dated[2]}{suffix}"
     research = RESEARCH.match(rest)
@@ -146,11 +153,13 @@ def repair_references(root: Path, renames: dict[Path, Path], write: bool) -> lis
     for path in text_files(root):
         try:
             lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-        except OSError, UnicodeError:
+        except READ_ERRORS:
             continue
         updated = [pattern.sub(lambda match: stems[match[1]], line) for line in lines]
         changed = [
-            str(number) for number, pair in enumerate(zip(lines, updated), 1) if pair[0] != pair[1]
+            str(number)
+            for number, pair in enumerate(zip(lines, updated, strict=True), 1)
+            if pair[0] != pair[1]
         ]
         if changed:
             changes.append(f"{path.relative_to(root)}: lines {', '.join(changed)}")
@@ -164,12 +173,13 @@ def citations(root: Path, renames: dict[Path, Path]) -> list[str]:
     by_number: dict[tuple[str, str], list[str]] = defaultdict(list)
     for old, new in renames.items():
         collection = old.relative_to(root).parts[1]
-        by_number[(collection, NUMBERED.match(old.name)[1])].append(str(new.relative_to(root)))
+        if match := NUMBERED.match(old.name):
+            by_number[(collection, match[1])].append(str(new.relative_to(root)))
     found = []
     for path in text_files(root):
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
-        except OSError, UnicodeError:
+        except READ_ERRORS:
             continue
         for line_number, line in enumerate(lines, 1):
             for match in CITATION.finditer(line):

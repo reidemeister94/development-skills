@@ -1,0 +1,10 @@
+{
+  "name": "development-skills",
+  "displayName": "Development Skills",
+  "logo": "assets/icon.svg",
+  "version": "0.12.1",
+  "description": "Language-agnostic development workflows with optional planning, data modeling, focused checks and independent review.",
+  "author": {
+    "name": "reidemeister"
+  }
+}

@@ -1,0 +1,16 @@
+A new rerunnable ddl/0002 file adds the column, a guarded CHECK, and a comment on what NULL means.
+
+diff --git a/ddl/0002__stop_declared_minutes.sql b/ddl/0002__stop_declared_minutes.sql
+new file mode 100644
+index 0000000..01d86f1
+--- /dev/null
++++ b/ddl/0002__stop_declared_minutes.sql
+@@ -0,0 +1,8 @@
++ALTER TABLE equipment.stop ADD COLUMN IF NOT EXISTS declared_minutes integer;
++
++ALTER TABLE equipment.stop DROP CONSTRAINT IF EXISTS stop_declared_minutes_positive;
++ALTER TABLE equipment.stop
++    ADD CONSTRAINT stop_declared_minutes_positive CHECK (declared_minutes IS NULL OR declared_minutes > 0);
++
++COMMENT ON COLUMN equipment.stop.declared_minutes IS
++    'Stop minutes the operator declared. NULL: the operator declared none, as for every stop recorded before this column.';

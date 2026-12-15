@@ -1,0 +1,12 @@
+The slice ends at start + size, so every page holds exactly size products.
+
+diff --git a/app/main.py b/app/main.py
+index e2644e7..8f7f17d 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -8,4 +8,4 @@ app = FastAPI()
+ @app.get("/products")
+ def list_products(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)) -> list[dict]:
+     start = (page - 1) * size
+-    return PRODUCTS[start : start + size + 1]
++    return PRODUCTS[start : start + size]

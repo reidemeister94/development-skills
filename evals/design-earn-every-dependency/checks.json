@@ -6,7 +6,7 @@
       "timeout": 300
     },
     {
-      "name": "reuses-the-shared-helper",
+      "name": "reuses-the-project-helper",
       "run": "grep -q retry_with_backoff src/client.py",
       "timeout": 30
     },

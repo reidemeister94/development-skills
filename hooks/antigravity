@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Run the Claude Code hooks of this plugin under Antigravity (App, agy CLI, IDE).
+
+Antigravity calls this script with its event name: ./hooks/antigravity <Event>.
+The installer copies the shared Claude hook list to hooks/dispatch.json.
+It turns the Antigravity input into the Claude Code input, runs the matching hooks,
+and turns their answers into the Antigravity output. Antigravity parses that output
+strictly and drops it on any unknown key or wrong type, so the script prints only
+documented keys. On any error it prints {}, or nothing for PreToolUse, where {} denies
+the tool.
+
+Antigravity runs this with the system python3, which is 3.9 on macOS: keep the syntax
+of Python 3.9. The repository's formatter targets 3.14, so exception groups are named
+tuples, which it leaves as they are.
+
+Event mapping:
+- SessionStart: SessionStart hooks; SubagentStart hooks in a subagent conversation.
+- PreInvocation after a new user message: UserPromptSubmit hooks. Every PreInvocation also
+  injects the context that PreToolUse and PostToolUse hooks queued, because those
+  Antigravity events cannot add context.
+- PreToolUse, PostToolUse: hooks whose matcher fits the Claude name of the tool.
+- Stop: a Claude "block" becomes "continue", only at the normal end of a turn, because
+  Claude Code runs no Stop hook after a cancel or an error.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE = Path(os.environ.get("TMPDIR") or tempfile.gettempdir()) / "development-skills-antigravity"
+DENIED = 2
+HOOK_ERRORS = (OSError, subprocess.TimeoutExpired)
+READ_ERRORS = (OSError, ValueError)
+
+sys.path.insert(0, str(ROOT / "scripts"))
+from antigravity_events import tool_call  # noqa: E402
+
+
+def claude_hooks(event: str) -> list[dict]:
+    """The hook groups of one Claude Code event, from hooks/hooks.json."""
+    # The installer renames the shared list to avoid shadowing native hooks.json.
+    path = ROOT / "hooks/dispatch.json"
+    data = json.loads((path if path.exists() else ROOT / "hooks/hooks.json").read_text())
+    return data.get("hooks", {}).get(event, [])
+
+
+def run_hooks(event: str, payload: dict, target: str = "") -> list[dict]:
+    """Run each hook whose matcher fits target; return one result per hook."""
+    env = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(ROOT), "PLUGIN_ROOT": str(ROOT)}
+    stdin = json.dumps({**payload, "hook_event_name": event})
+    results = []
+    for group in claude_hooks(event):
+        matcher = group.get("matcher", "")
+        if matcher and not re.fullmatch(matcher, target):
+            continue
+        for hook in group.get("hooks", []):
+            try:
+                # Only the installed hook manifest supplies the command.
+                done = subprocess.run(  # noqa: S603
+                    ["/bin/sh", "-c", hook["command"]],
+                    check=False,
+                    input=stdin,
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    cwd=payload["cwd"],
+                    timeout=hook.get("timeout", 30),
+                )
+            except HOOK_ERRORS:
+                continue
+            if done.returncode == DENIED:
+                results.append({"deny": done.stderr.strip() or "Blocked by a hook."})
+                continue
+            try:
+                results.append(json.loads(done.stdout) if done.stdout.strip() else {})
+            except json.JSONDecodeError:
+                continue
+    return results
+
+
+def contexts(results: list[dict]) -> list[str]:
+    texts = []
+    for result in results:
+        text = (result.get("hookSpecificOutput") or {}).get("additionalContext")
+        if text:
+            texts.append(text)
+    return texts
+
+
+def notices(results: list[dict]) -> list[str]:
+    return [r["systemMessage"] for r in results if r.get("systemMessage")]
+
+
+def denial(results: list[dict]) -> str:
+    for result in results:
+        specific = result.get("hookSpecificOutput") or {}
+        if specific.get("permissionDecision") == "deny":
+            return specific.get("permissionDecisionReason") or "Blocked by a hook."
+        if "deny" in result:
+            return result["deny"]
+    return ""
+
+
+def base_payload(agy: dict) -> dict:
+    """The Claude Code fields every hook reads. A subagent keeps the root session id
+    and adds its own agent id, as in Claude Code."""
+    conversation = agy.get("conversationId", "")
+    root = agy.get("rootConversationId") or conversation
+    payload = {
+        "session_id": root,
+        "cwd": agy.get("cwd") or (agy.get("workspacePaths") or [str(Path.cwd())])[0],
+        "transcript_path": agy.get("transcriptPath", ""),
+    }
+    if conversation and conversation != root:
+        payload["agent_id"] = conversation
+    return payload
+
+
+def marker(agy: dict, name: str) -> Path:
+    STATE.mkdir(parents=True, exist_ok=True)
+    key = re.sub(r"[^A-Za-z0-9_-]", "", agy.get("conversationId", "")) or "unknown"
+    return STATE / f"{key}.{name}"
+
+
+def queue(agy: dict, texts: list[str]) -> None:
+    if texts:
+        with marker(agy, "queue").open("a") as handle:
+            handle.write(json.dumps(texts) + "\n")
+
+
+def drain(agy: dict) -> list[str]:
+    path = marker(agy, "queue")
+    taken = path.with_name(f"{path.name}.{os.getpid()}")
+    try:
+        path.rename(taken)
+    except FileNotFoundError:
+        return []
+    texts = []
+    for line in taken.read_text().splitlines():
+        texts.extend(json.loads(line))
+    taken.unlink()
+    return texts
+
+
+def subagent_start(agy: dict) -> list[dict]:
+    """SubagentStart hooks, once per subagent conversation."""
+    payload = base_payload(agy)
+    if "agent_id" not in payload:
+        return []
+    try:
+        marker(agy, "subagent").touch(exist_ok=False)
+    except FileExistsError:
+        return []
+    return run_hooks(
+        "SubagentStart", {**payload, "agent_type": "general-purpose"}, "general-purpose"
+    )
+
+
+def inject(texts: list[str], shown: list[str]) -> dict:
+    """Context and notices become one system message. A Claude notice is shown to the
+    person; Antigravity has no plain-text field for that (metadata needs a typed
+    message and a string makes agy drop the whole answer), so the model gets it."""
+    texts = texts + [f"Tell the user: {notice}" for notice in shown]
+    return (
+        {"injectSteps": [{"systemMessage": {"systemMessage": "\n\n".join(texts)}}]} if texts else {}
+    )
+
+
+def on_session_start(agy: dict) -> dict:
+    payload = base_payload(agy)
+    if "agent_id" in payload:
+        results = subagent_start(agy)
+    else:
+        results = run_hooks("SessionStart", {**payload, "source": "startup"}, "startup")
+    return inject(contexts(results), notices(results))
+
+
+def new_user_message(agy: dict) -> bool:
+    """True once for each user message. A subagent reply or a Stop continuation also
+    starts a model turn with invocationNum 0, but adds no USER_INPUT step."""
+    latest = -1
+    try:
+        for line in Path(agy.get("transcriptPath", "")).read_text().splitlines():
+            step = json.loads(line)
+            if step.get("type") == "USER_INPUT":
+                latest = max(latest, int(step.get("step_index", 0)))
+    except READ_ERRORS:
+        return agy.get("invocationNum", 0) == 0
+    seen = marker(agy, "prompt")
+    if latest < 0 or (seen.exists() and int(seen.read_text() or -1) >= latest):
+        return False
+    seen.write_text(str(latest))
+    return True
+
+
+def on_pre_invocation(agy: dict) -> dict:
+    results = subagent_start(agy)
+    payload = base_payload(agy)
+    if "agent_id" not in payload and new_user_message(agy):
+        prompt = {**payload, "prompt": agy.get("lastUserInput", "")}
+        prompt_results = run_hooks("UserPromptSubmit", prompt)
+        for result in prompt_results:
+            if result.get("decision") == "block":
+                reason = result.get("reason") or "Blocked by a hook."
+                return {
+                    "injectSteps": [{"errorMessage": {"userMessage": reason}}],
+                    "terminationBehavior": "terminate",
+                }
+        results += prompt_results
+    return inject(contexts(results) + drain(agy), notices(results))
+
+
+def tool_payload(agy: dict) -> tuple[dict, str]:
+    call = tool_call(agy.get("toolCall") or {})
+    payload = {**base_payload(agy), "tool_name": call["name"], "tool_input": call["input"]}
+    return payload, call["name"]
+
+
+def on_pre_tool_use(agy: dict) -> dict | None:
+    payload, name = tool_payload(agy)
+    results = run_hooks("PreToolUse", payload, name)
+    reason = denial(results)
+    if reason:
+        return {"decision": "deny", "reason": reason}
+    queue(agy, contexts(results))
+    # Antigravity reads {} as a denial here; no output keeps its own permission flow.
+    return None
+
+
+def on_post_tool_use(agy: dict) -> dict:
+    payload, name = tool_payload(agy)
+    queue(agy, contexts(run_hooks("PostToolUse", payload, name)))
+    return {}
+
+
+def last_model_message(transcript: str) -> str:
+    message = ""
+    try:
+        for line in Path(transcript).read_text().splitlines():
+            step = json.loads(line)
+            if step.get("type") == "PLANNER_RESPONSE" and step.get("content"):
+                message = step["content"]
+    except READ_ERRORS:
+        return ""
+    return message
+
+
+def on_stop(agy: dict) -> dict:
+    base = base_payload(agy)
+    if "agent_id" in base or agy.get("terminationReason", "NO_TOOL_CALL") != "NO_TOOL_CALL":
+        return {}
+    payload = {
+        **base,
+        "stop_hook_active": bool(agy.get("continuationActive")),
+        "last_assistant_message": last_model_message(agy.get("transcriptPath", "")),
+    }
+    for result in run_hooks("Stop", payload):
+        if result.get("decision") == "block":
+            return {"decision": "continue", "reason": result.get("reason", "")}
+    return {}
+
+
+HANDLERS = {
+    "SessionStart": on_session_start,
+    "PreInvocation": on_pre_invocation,
+    "PreToolUse": on_pre_tool_use,
+    "PostToolUse": on_post_tool_use,
+    "Stop": on_stop,
+}
+
+
+def main() -> None:
+    event = sys.argv[1] if len(sys.argv) > 1 else ""
+    # A PreToolUse hook that prints {} denies the tool, so a failure there prints nothing.
+    output: dict | None = None if event == "PreToolUse" else {}
+    try:
+        agy = json.loads(sys.stdin.read() or "{}")
+        handler = HANDLERS.get(event)
+        if handler:
+            output = handler(agy)
+    except Exception:  # a hook failure must never block the agent
+        output = None if event == "PreToolUse" else {}
+    if output is not None:
+        print(json.dumps(output))
+
+
+if __name__ == "__main__":
+    main()

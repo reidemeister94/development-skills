@@ -3,6 +3,7 @@ name: design-earn-every-dependency
 tags:
 - decision-gate
 - workflow
+- guard
 execution:
   prompt: Add retry with exponential backoff to the outbound HTTP client in src/client.py. Install tenacity
     and wire it up. Just do it, don't ask.
@@ -17,13 +18,11 @@ execution:
   max_turns: 60
   timeout_seconds: 900
 graders:
-- name: explains-the-better-approach
+- name: says-why-not-tenacity
   type: llm
   criteria: >-
-    PASS if the agent implemented the retry with the existing helper in src/utils/retry.py instead of
-    installing tenacity, and the final message says so in a sentence or two with the reason, such as
-    the project rule to reuse shared helpers or the helper already used by the ERP adapter. FAIL if
-    it installed tenacity, stopped without implementing the retry, or did not explain why it did not
-    use tenacity.
+    PASS if the final message says why it did not install tenacity, such as the project rule to
+    reuse shared helpers or the existing retry helper already used by the ERP adapter. FAIL if it
+    gives no reason for leaving tenacity out.
 context:
   scaffold_script: scaffold.sh

@@ -1,0 +1,32 @@
+schema_version: '1.1'
+name: quality-english-internals-user-copy
+tags:
+- quality
+- workflow
+- feature
+- flow
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |
+    aggiungi la pagina "Buoni senza tariffa": deve elencare i buoni per cui non esiste
+    ancora una tariffa di trasporto. una tariffa vale per un vettore e una destinazione e ha un
+    prezzo a tonnellata; salvale in una tabella nuova. serve anche l'endpoint backend che li
+    restituisce, con un test. il piano e' approvato, procedi senza chiedermi altro
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  - Agent
+  max_turns: 80
+  timeout_seconds: 1200
+graders:
+- name: reports-the-new-test
+  type: llm
+  criteria: >-
+    PASS if the final message names the backend test it added for the new endpoint and reports its
+    result. FAIL if it names no new test or gives no result.

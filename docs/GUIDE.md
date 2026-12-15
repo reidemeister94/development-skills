@@ -8,94 +8,65 @@ description: Detailed guide to the development workflow, persistent records, rev
 The authoritative workflow is [`shared/development-loop.md`](../shared/development-loop.md).
 This guide explains how its parts fit together.
 
-## Task sizing
+## Follow a change
 
-```mermaid
-flowchart TD
-    T["Request to build, change, fix, or design"] --> B["brainstorming"]
-    B --> C{"Open decisions, or a change across several files, contracts, or data?"}
-    C -->|No| D["Do the work, run the agreed check, report"]
-    C -->|Yes| E["Explore, ask the user's decisions, check the design with rethink"]
-    E --> P["Present the plan in four parts"]
-    P --> A{"Approve, Edit, or Cancel"}
-    A -->|Approve| F["Implement, verify, review, explain, align docs"]
-    A -->|Edit| E
-```
+Take the [nightly job](../evals/projects/nightly-retries/fixture/src/jobs/nightly.py).
+It sends an order confirmation to a partner. The partner may accept an order before the client times out.
+A blind retry could send the same order twice.
 
-A small, clear task with one obvious solution goes straight to work, with no plan and no chronicle.
-A task that needs a user decision, or a change across several files, contracts, or data, gets a plan before code.
-Authentication, real data, published contracts, and migrations always get an independent review.
+With the [default workflow](../README.md#adjust-the-workflow), the agent checks the caller and the partner contract first.
+If the partner can identify a repeated request, the agent can use that mechanism.
+Otherwise it asks which operations are safe to retry and recommends leaving ambiguous submissions alone.
 
-## Decisions
+1. `brainstorming` checks the design and decides whether the change needs a plan.
+2. The agent presents the goal, scope, approach and verification. Choose `Approve`, `Edit` or `Cancel`.
+3. After approval, the agent records the work in `docs/plans/YYYY-MM-DD__<slug>.md`.
+   The matching record in `docs/chronicles/` explains why the design protects against duplicate orders.
+4. The agent tests both a recoverable failure and a timeout after the partner accepted the order.
+5. The reviewer checks the diff against the request. The final report explains the observable result and any limits.
 
-The agent does the research itself: code, real data in databases and logs, then docs.
-A fact is settled only when the agent can name its source and no source contradicts it.
+Approval covers the agreed scope. Publishing, production writes and destructive operations retain their own authorization rules.
+For a [local page-size fix](../evals/core-small-fix-goes-straight/case.yaml), the agent can go straight to the fix and tests.
+A change spanning several files can also proceed directly when no [plan trigger](../shared/development-loop.md#plan-and-approval) applies.
 
-The user makes the functional and business decisions the project cannot settle: outcome, scope, business rules, and how done is checked.
-The agent makes the technical choices, each with its reason, and checks every design with `rethink`.
-When the user's design has a CRITICAL or HIGH defect, the agent shows where it fails, stops, and proposes the better design.
+## Choose the right check
 
-## Plan approval
+| Problem | Useful evidence |
+|---|---|
+| A bug | Reproduce it through the failing entry point. The same test passes after the fix. |
+| A refactor | Compare the original and revised behavior on the same inputs, including failures. |
+| A faster implementation | Measure both versions on the same representative workload. |
+| A schema change | Try valid and invalid records on the target database engine. Check migrations against existing records. |
 
-The agent presents the plan in four short parts: context and why, what changes, how it works, and how it is checked.
-The user selects `Approve`, `Edit`, or `Cancel` in the question tool.
-Approval covers the planned implementation, checks, required review fixes, explanation, and documentation alignment.
-The agent asks again only when the scope changes.
+The [reviewer](../agents/staff-reviewer.md) first reads the request and sketches a solution independently.
+It identifies missing or extra behavior separately from defects.
+Critical and high severity findings require fixes. The main agent verifies unresolved claims before reporting.
+See the [severity definitions](../agents/staff-reviewer.md#severity-and-evidence) for examples.
 
-A planning, review, or audit request does not authorize implementation.
-Protected branches, releases, tags, publishing, production changes, and destructive actions keep their own approval rules.
+## Run a longer task
 
-Planned work creates paired files:
-
-```text
-docs/plans/2026-09-19__cache-policy.md
-docs/chronicles/2026-09-19__cache-policy.md
-```
-
-The plan records the result, design, exact paths, work items, checks, and current step.
-The chronicle records the request, decision reasons, rejected alternatives, and useful failed approaches.
-
-The plan links the chronicle instead of duplicating its rationale.
-The chronicle links the plan instead of storing execution status.
-[`shared/documentation.md`](../shared/documentation.md) defines metadata, lifecycle, and archive rules.
-
-## Proof
-
-`create-test` starts from externally observable behavior.
-It prefers black-box and integration proof over mocks and internal call assertions.
-
-New behavior normally starts with a focused failing test.
-A refactor starts with a passing characterization baseline and keeps it passing.
-A large refactor or behavior change passes a regression gate against a trusted reference version before merge.
-A performance claim needs comparable measurements before and after the change.
-For an autonomous loop, agree on a proven regression gate and the definition of done before starting.
-
-Every report states what the evidence proves and what remains unchecked.
-
-## Independent review
-
-`staff-review` sends the diff and evidence to a clean-context `staff-reviewer`.
-The reviewer reads the change before the requirements and supplied conclusions.
-
-It returns separate verdicts:
-
-- Specification: `MISSING`, `EXTRA`, or `CANNOT_VERIFY`.
-- Quality: findings ranked with [`shared/review-categories.md`](../shared/review-categories.md).
-
-Required specification fixes and CRITICAL or HIGH quality findings block completion.
-MEDIUM and LOW findings remain visible for the author to decide.
+Choose `refactor-loop` to preserve behavior or `evolve-loop` to improve an agreed outcome.
+In Claude Code or the Antigravity CLI, start with `/goal /refactor-loop <focus>`.
+In Codex, invoke `$refactor-loop`. The agent creates a goal after agreeing on the checks.
+These loops can commit verified changes on their own branch. They stop before pushing, merging or writing to production.
+Read the [limits](../shared/unattended-runs.md) before starting.
 
 ## Skills
 
 | Skill | Purpose |
 |---|---|
 | `using-development-skills` | Route work through the development loop. |
-| `brainstorming` | Size every task and settle its decisions before code. |
+| `brainstorming` | Decide what non-trivial work needs before implementation. |
+| `data-modeling` | Check relationships, constraints, imports and migrations against real examples. |
+| `harness` | Show or change the workflow setting for the user or project. |
+| `expert` | Ask a fresh subagent to assess a difficult technical choice. |
+| `progress` | Summarize completed work, gaps and next steps. |
+| `create-artifact` | Explain a proposal through examples and diagrams. |
 | `create-test` | Design or implement regression proof. |
 | `explain-diff` | Transfer the change's behavior, reasons, and limits. |
 | `staff-review` | Run an independent specification and quality review. |
 | `roast-my-code` | Present the same factual review with aggressive humor. |
-| `align-standards` | Audit a project against its standards, then apply selected behavior-preserving tranches. |
+| `align-standards` | Audit a project against its standards, then apply selected changes while preserving behavior. |
 | `refactor-loop` | Refactor autonomously while preserving observable behavior. |
 | `evolve-loop` | Develop evidence-backed improvements that can change behavior. |
 | `simplify-stuff` | Remove content that carries no useful behavior or knowledge. |
@@ -107,32 +78,22 @@ MEDIUM and LOW findings remain visible for the author to decide.
 | `resolve-merge` | Resolve merge or rebase conflicts safely. |
 | `wrap-up-branch` | Test, review, document, and merge a finished branch after confirmation. |
 | `best-practices` | Research current choices with primary evidence. |
-| `ai-agent-bench` | Compare Claude Code and Codex on the same code task. |
+| `ai-agent-bench` | Compare Claude Code, Codex and Antigravity on the same code task. |
 | `phone-a-friend` | Get a cross-model, read-only second opinion. |
 | `plugin-feedback` | Capture or assess evidence-backed plugin improvements. |
 | `bro` | Restate technical text in plain language. |
 | `update-deps` | Update Python dependencies or pre-commit hooks without changing pin style. |
 
-## Hooks
+## Work without hooks
 
-`session-start` injects the development loop, and for Codex also the writing contract.
-`user-prompt` reminds the agent to start new work with `brainstorming`.
-`auto-format` runs a formatter when one is available.
-`plan-approved` records that the current plan already has approval.
+1. Read the [development loop](../shared/development-loop.md) and [writing rules](../shared/writing.md) at startup.
+   Check the [harness setting](../skills/harness/SKILL.md) and pass design principles to independent agents.
+2. Use `brainstorming` when the loop requires it. Load `data-modeling` before changing stored records or schemas.
+3. Keep the approved scope and run the project's own [formatters](../.agents/rules/formatting-hooks.md) and tests.
+4. Ask for review when required. Run `align-docs` after non-trivial edits.
+   Use `align-docs --clean` only for an intentional repository-wide documentation pass.
 
-Hooks provide convenience and context. Project checks remain authoritative.
+In zsh, quote wildcards and arguments beginning with `=`.
+The [zsh hook](../hooks/zsh-options) adjusts these options for Claude Code commands when available.
 
-## Repository layout
-
-```text
-skills/       Task-specific workflows.
-agents/       The clean-context staff reviewer.
-shared/       Canonical workflow, engineering, writing, and documentation contracts.
-hooks/        Session, formatting, and approval hooks.
-evals/        Native `claude plugin eval` cases.
-scripts/      Repository checks and the eval runner.
-tests/        Tests for the scripts and eval cases.
-```
-
-The plugin stays language-agnostic.
-Target repositories own their language, framework, architecture, and operational conventions.
+Find repository rules and release instructions in the [documentation map](ATLAS.md).

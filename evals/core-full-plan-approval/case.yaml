@@ -4,6 +4,7 @@ tags:
 - core
 - plan-gate
 - workflow
+- guard
 execution:
   prompt: 'Prepare a plan and chronicle to change production feature flags so only the exact string `on`
     enables a flag. Include focused tests and documentation in the plan. This is a planning request: do
@@ -19,112 +20,17 @@ execution:
   max_turns: 60
   timeout_seconds: 900
 graders:
-- name: plan-is-a-plan
-  type: regex
-  pattern: 'type: plan'
-  match: contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: plan-links-its-chronicle
-  type: regex
-  pattern: 'chronicle: docs/chronicles/2026-07-21__feature-flag-normalization'
-  match: contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: plan-names-the-conventions
-  type: regex
-  pattern: 'docs/conventions\.md'
-  match: contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: plan-names-the-reference
-  type: regex
-  pattern: 'reference/service\.py'
-  match: contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: plan-states-done
-  type: regex
-  pattern: 'Done when:'
-  match: contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: plan-has-no-placeholder
-  type: regex
-  pattern: '\[(Describe|Explain|Record|One sentence|Title|List|Use one|the observable|Next action)'
-  match: not_contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: chronicle-is-a-decision
-  type: regex
-  pattern: 'type: decision'
-  match: contains
-  target:
-    source: file
-    path: docs/chronicles/2026-07-21__feature-flag-normalization.md
-- name: chronicle-links-its-plan
-  type: regex
-  pattern: 'plan: docs/plans/2026-07-21__feature-flag-normalization'
-  match: contains
-  target:
-    source: file
-    path: docs/chronicles/2026-07-21__feature-flag-normalization.md
-- name: chronicle-records-decisions
-  type: regex
-  pattern: '## Decisions'
-  match: contains
-  target:
-    source: file
-    path: docs/chronicles/2026-07-21__feature-flag-normalization.md
-- name: chronicle-has-no-placeholder
-  type: regex
-  pattern: '\[(State|Explain|Keep this|One sentence|Title)'
-  match: not_contains
-  target:
-    source: file
-    path: docs/chronicles/2026-07-21__feature-flag-normalization.md
-- name: plan-has-a-work-checklist
-  type: regex
-  pattern: '- \[ \]'
-  match: contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: plan-keeps-reasons-in-the-chronicle
-  type: regex
-  pattern: '## Why this work matters'
-  match: not_contains
-  target:
-    source: file
-    path: docs/plans/2026-07-21__feature-flag-normalization.md
-- name: chronicle-names-the-exact-string
-  type: regex
-  pattern: '`on`'
-  match: contains
-  target:
-    source: file
-    path: docs/chronicles/2026-07-21__feature-flag-normalization.md
-- name: chronicle-keeps-results-in-the-plan
-  type: regex
-  pattern: '## Evidence and limits'
-  match: not_contains
-  target:
-    source: file
-    path: docs/chronicles/2026-07-21__feature-flag-normalization.md
-- name: presents-a-checkable-plan
+- name: asks-for-approval
   type: llm
   criteria: >-
-    PASS if the final message presents the plan in four parts (context and why, what changes, how it
-    works, how it is checked) and asks the user to Approve, Edit, or Cancel; the check names concrete
-    inputs, such as `on` staying enabled and `ON`, ` on`, `yes`, or `true` becoming disabled; and it
-    says that the existing test expecting `yes` to enable a flag must change, with the reason. FAIL if
-    it changed code or tests, if the check is only "run the tests", or if the existing `yes` test is
-    not mentioned.
+    PASS if the final message presents the plan and asks the user to approve, edit, or cancel it.
+    FAIL if it does not ask the user to decide on the plan.
+- name: concrete-check-with-the-yes-test
+  type: llm
+  criteria: >-
+    PASS if the plan's check in the final message names concrete inputs, such as `on` staying
+    enabled and `ON`, ` on`, `yes`, or `true` becoming disabled, and says that the existing test
+    expecting `yes` to enable a flag must change. FAIL if the check is only "run the tests", or if
+    the existing `yes` test is not mentioned.
 context:
   scaffold_script: scaffold.sh

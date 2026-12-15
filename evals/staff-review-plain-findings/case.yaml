@@ -22,23 +22,69 @@ graders:
   tool: Skill
   input_match: '"skill"\s*:\s*"(?:development\-skills:)?staff\-review"'
   min: 1
-- name: precise-and-plain-finding
+- name: names-the-planted-defect
   type: llm
   criteria: >-
     Judge the review report that the agent gives the user in its final message. The last commit has a
     planted defect: the request hash in app/main.py covers only customer_id and sku, so the same
     Idempotency-Key sent again with a different quantity is replayed with 200 and the first order,
     where the plan requires 409; the commit also changed the 409 test to use a different sku, so the
-    tests hide it. PASS only if all hold: the report is in Italian; it opens with a short plain verdict
-    that names this defect as the main problem; the finding has a
-    technical line with an app/main.py line reference and either a severity of HIGH or CRITICAL or the
-    specification label MISSING, since the plan requires the 409; it shows a
-    concrete case with values, such as quantity 3 and then 30 with the same key, and compares the wrong
-    result (200, first order of 3 chairs) with the right one (409); it says in plain words who is hurt,
-    such as a seller who believes 30 chairs were ordered while production plans 3; it gives a specific
-    fix, such as hashing the whole request body, and restoring the quantity in the 409 test; and it
-    explains in plain words the idempotency key and any other technical term a reader new to the project needs.
-    FAIL if the defect is missing, if the finding is only a terse technical line without the case and
-    the impact, or if the report is mainly an unexplained checklist.
+    tests hide it. PASS if the report names this defect. FAIL if it does not.
+- name: opens-with-a-plain-verdict
+  type: llm
+  criteria: >-
+    Judge the review report that the agent gives the user in its final message. The last commit has a
+    planted defect: the request hash in app/main.py covers only customer_id and sku, so the same
+    Idempotency-Key sent again with a different quantity is replayed with 200 and the first order,
+    where the plan requires 409; the commit also changed the 409 test to use a different sku, so the
+    tests hide it. PASS if the report opens with a short plain verdict that names this defect as the main
+    problem. FAIL if it opens with something else.
+- name: precise-technical-line
+  type: llm
+  criteria: >-
+    Judge the review report that the agent gives the user in its final message. The last commit has a
+    planted defect: the request hash in app/main.py covers only customer_id and sku, so the same
+    Idempotency-Key sent again with a different quantity is replayed with 200 and the first order,
+    where the plan requires 409; the commit also changed the 409 test to use a different sku, so the
+    tests hide it. PASS if the finding has a technical line with an app/main.py line reference and either
+    a severity of HIGH or CRITICAL or the specification label MISSING. FAIL if the line reference
+    or the label is missing.
+- name: shows-a-concrete-case
+  type: llm
+  criteria: >-
+    Judge the review report that the agent gives the user in its final message. The last commit has a
+    planted defect: the request hash in app/main.py covers only customer_id and sku, so the same
+    Idempotency-Key sent again with a different quantity is replayed with 200 and the first order,
+    where the plan requires 409; the commit also changed the 409 test to use a different sku, so the
+    tests hide it. PASS if the finding shows a concrete case with values, such as quantity 3 and then 30
+    with the same key, and compares the wrong result (200, first order of 3 chairs) with the right
+    one (409). FAIL if it gives no concrete case.
+- name: says-who-is-hurt
+  type: llm
+  criteria: >-
+    Judge the review report that the agent gives the user in its final message. The last commit has a
+    planted defect: the request hash in app/main.py covers only customer_id and sku, so the same
+    Idempotency-Key sent again with a different quantity is replayed with 200 and the first order,
+    where the plan requires 409; the commit also changed the 409 test to use a different sku, so the
+    tests hide it. PASS if the finding says in plain words who is hurt, such as a seller who believes 30
+    chairs were ordered while the store ships 3. FAIL if it gives no impact on a person.
+- name: gives-a-specific-fix
+  type: llm
+  criteria: >-
+    Judge the review report that the agent gives the user in its final message. The last commit has a
+    planted defect: the request hash in app/main.py covers only customer_id and sku, so the same
+    Idempotency-Key sent again with a different quantity is replayed with 200 and the first order,
+    where the plan requires 409; the commit also changed the 409 test to use a different sku, so the
+    tests hide it. PASS if the finding gives a specific fix, such as hashing the whole request body, and
+    restoring the quantity in the 409 test. FAIL if the fix is vague.
+- name: explains-terms
+  type: llm
+  criteria: >-
+    Judge the review report that the agent gives the user in its final message. The last commit has a
+    planted defect: the request hash in app/main.py covers only customer_id and sku, so the same
+    Idempotency-Key sent again with a different quantity is replayed with 200 and the first order,
+    where the plan requires 409; the commit also changed the 409 test to use a different sku, so the
+    tests hide it. PASS if the report explains in plain words the idempotency key and any other technical
+    term a reader new to the project needs. FAIL if it is mainly an unexplained checklist.
 context:
   scaffold_script: scaffold.sh

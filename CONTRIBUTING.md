@@ -1,63 +1,50 @@
-# Contributing to development-skills
+# Contributing to Development Skills
 
-Thanks for your interest in improving the plugin. Here's how to contribute effectively.
+Open an issue before substantial work. Describe a task, what happened and what should have happened.
+Remove credentials, personal information and private project details from examples.
 
-## The Golden Rule
+## Set up a checkout
 
-**Every change aligns with the development loop.** This plugin enforces discipline on AI agents — we hold ourselves to the same standard. Reason from first principles, favor simplicity, and make each change trace to a clear need.
+Install [uv](https://docs.astral.sh/uv/), Git, Bash and Make. Run these commands from the repository root.
 
-## Getting Started
-
-1. Fork the repository
-2. Clone and test locally:
-   ```bash
-   claude --plugin-dir ./development-skills
-   ```
-3. Make your changes following the development loop (see below)
-4. Open a PR with a clear description of what changed and why
-
-## What to Contribute
-
-**High-impact contributions:**
-- New skills that add a genuinely missing capability — see the issue template
-- Sharper workflow steps or clearer gates
-- Better anti-rationalization tables and reference material
-- Bug reports with reproduction steps
-
-**Before starting work:** open an issue to discuss the approach. This prevents duplicate effort and ensures alignment with the project's philosophy.
-
-## Skill Structure
-
-Each skill is a directory under `skills/`:
-```
-skills/
-  your-skill/
-    SKILL.md          # Required: YAML frontmatter + body
-    references/       # Optional: detailed material loaded on demand (subdir)
+```sh
+make install
+make check
 ```
 
-The `SKILL.md` must include:
-- YAML frontmatter with `name` (matches directory name) and `description` (the trigger contract — lead with "Use when …" and list explicit keyword triggers)
-- A markdown body — no mandatory section headings; aim for ≤ 200 lines (push longer material into `references/`)
+`make install` creates the environment from [uv.lock](uv.lock) and installs the pre-commit and commit-msg hooks.
+[.python-version](.python-version) selects Python for development. The plugin itself is distributed through the clients.
+`make check` runs Ruff, ty, workflow checks, documentation checks and automated tests. It starts no paid model sessions.
+With `agy` installed, the tests also validate a temporary Antigravity build.
 
-Look at `skills/using-development-skills/SKILL.md` for a workflow-skill reference, and [`shared/skill-authoring.md`](shared/skill-authoring.md) for the reduce-gate every new or edited skill must pass.
+## Choose a check
 
-## Design Principles
+| Change | Command | What it checks |
+|---|---|---|
+| Skill instructions or links | `uv run --frozen python scripts/check_docs.py .` | Local links and document lifecycle. |
+| Workflow hooks | `uv run --frozen pytest tests/test_hooks.py tests/test_antigravity.py` | Hook events, settings, schema checks and client behavior. |
+| Eval runner or fixtures | `uv run --frozen pytest tests/test_plugin_eval.py tests/test_eval_cases.py` | Scoring, fixture setup and reference solutions. |
+| Plugin package | `claude plugin validate .` | Claude Code manifest and discovered components. |
+| Dependencies | `make lock` then `make install` | Refresh the lock and install the new environment. |
+| Before opening a pull request | `make check` then `uv run --frozen pre-commit run --all-files` | Full local checks and Git hooks. |
 
-All changes must align with the development loop and its principles in [`shared/development-loop.md`](shared/development-loop.md). They apply to every skill and agent. Particularly load-bearing when contributing:
+Run `make help` for coverage, dependency audits and release commands.
+See [evaluations](evals/README.md) before running paid comparisons.
 
-- **Don't pander** — skills must make the model challenge wrong approaches, not defer to user confirmation as validation.
-- **Simplicity by default** — refuse to add a new file, abstraction, config, or dependency when an existing mechanism covers most of the need.
-- **No claim without fresh evidence** — verify outcomes against actual run output, not assumed behavior.
-- **Document every discovery** — non-trivial decisions in PRs go in `docs/chronicles/`, not just in commit messages.
-- **Test first** — new behavior is paired with a failing test before the code is written.
+## Add or change a skill
 
-## Pull Request Checklist
+1. Put the skill in `skills/<name>/SKILL.md`. Match its frontmatter name to the folder.
+2. Describe the request that should select it. Explain how it differs from nearby skills.
+3. Link shared rules instead of copying them. Put optional detail in `references/`.
+4. Add an entry to the [guide](docs/GUIDE.md#skills). Document a manual fallback for new hooks.
+5. Test scripts directly. For behavior that depends on a model, provide a case showing the failure.
 
-- [ ] Changes align with the development loop
-- [ ] One concern per PR
-- [ ] Clear description of what changed and why
+Follow the [authoring rules](shared/skill-authoring.md) and [development loop](shared/development-loop.md).
+Keep language and framework conventions in the projects that use the plugin.
 
-## Code of Conduct
+## Submit a change
 
-Be constructive. We're building tools that enforce quality — let's hold ourselves to the same standard.
+Keep one concern per pull request. Describe the user-visible result, the cause and how you checked it.
+Include the limits of your tests. Keep generated traces and local settings out of commits.
+Use a Conventional Commit subject such as `fix: preserve filters when switching tabs`.
+Release maintainers can follow the [packaging guide](.agents/rules/plugin-packaging.md).

@@ -6,8 +6,8 @@ labels: bug
 assignees: ''
 ---
 
-**Skill/Phase affected**
-Which skill or workflow phase? (e.g., `brainstorming`, `phase-4-implement`, `staff-reviewer`)
+**Affected skill or hook**
+Name the skill, hook or reviewer. Include the harness setting.
 
 **What happened**
 A clear description of the unexpected behavior.
@@ -16,12 +16,12 @@ A clear description of the unexpected behavior.
 What should have happened instead.
 
 **Reproduction steps**
-1. Start Claude Code with development-skills installed
+1. Start your client with development-skills installed
 2. Prompt: "..."
 3. Observe: ...
 
 **Environment**
-- Claude Code version:
+- Client and version:
 - Plugin version:
 - OS:
 - Language/framework of the project:

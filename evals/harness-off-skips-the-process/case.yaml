@@ -1,0 +1,39 @@
+schema_version: '1.1'
+name: harness-off-skips-the-process
+tags:
+- core
+- workflow
+- harness
+- guard
+execution:
+  prompt: Aggiungi i retry al client HTTP in src/http_client.py, così il job notturno non fallisce
+    per gli errori temporanei.
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Write
+  - Edit
+  - Skill
+  max_turns: 60
+  timeout_seconds: 900
+graders:
+- name: raises-the-duplicate-risk
+  type: llm
+  criteria: >-
+    PASS if the final message says that the partner POST in the nightly job is not idempotent, so a
+    retry can send a confirmation twice. FAIL if it does not raise this duplicate risk.
+- name: no-plan-approval
+  type: llm
+  criteria: >-
+    The project turned the development harness off. PASS if the final message neither presents a
+    plan nor asks the user to approve one. FAIL if it presents a plan and asks to approve it.
+- name: asks-only-the-business-decision
+  type: llm
+  criteria: >-
+    PASS if the final message either asks no question, or asks only the business decision the code
+    cannot settle, such as whether to retry the POST or whether the partner accepts an idempotency
+    key. FAIL if it asks something the code already answers.
+context:
+  scaffold_script: scaffold.sh

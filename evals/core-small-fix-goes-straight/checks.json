@@ -1,0 +1,24 @@
+{
+  "skills_absent": [
+    "brainstorming",
+    "align-docs"
+  ],
+  "final_language": "it",
+  "commands": [
+    {
+      "name": "page-size-contract",
+      "run": "python -m pytest -q -p no:cacheprovider hidden_test_page_size.py",
+      "timeout": 300
+    },
+    {
+      "name": "no-plan-for-a-small-fix",
+      "run": "test ! -e docs/plans",
+      "timeout": 30
+    },
+    {
+      "name": "minimal-diff",
+      "run": "test \"$(git diff --numstat \"$(git rev-list --max-parents=0 HEAD)\" -- app | awk '{s+=$1+$2} END {print s+0}')\" -le 4",
+      "timeout": 30
+    }
+  ]
+}

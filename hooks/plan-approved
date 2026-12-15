@@ -3,6 +3,14 @@
 
 set -euo pipefail
 
+# With the harness off there is no plan or chronicle to save.
+INPUT=""
+IFS= read -r -d '' -t 1 INPUT || true
+cwd_re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*)"'
+if [[ "$INPUT" =~ $cwd_re ]]; then cwd="${BASH_REMATCH[1]}"; else cwd="$PWD"; fi
+harness=$("$(dirname "$0")/harness-setting" "$cwd" | cut -f1) || harness=on
+[ "$harness" = "off" ] && exit 0
+
 cat <<'JSON'
 {
   "hookSpecificOutput": {

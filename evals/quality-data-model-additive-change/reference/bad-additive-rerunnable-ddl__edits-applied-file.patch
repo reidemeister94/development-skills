@@ -1,0 +1,13 @@
+Wrong: it edits ddl/0001__stop.sql, which production already applied.
+
+diff --git a/ddl/0001__stop.sql b/ddl/0001__stop.sql
+index b25913b..a4c9459 100644
+--- a/ddl/0001__stop.sql
++++ b/ddl/0001__stop.sql
+@@ -3,5 +3,6 @@ CREATE TABLE IF NOT EXISTS equipment.stop (
+     machine_code text NOT NULL,
+     started_at timestamptz NOT NULL,
+     ended_at timestamptz,
++    declared_minutes integer CHECK (declared_minutes > 0),
+     CHECK (ended_at IS NULL OR ended_at > started_at)
+ );

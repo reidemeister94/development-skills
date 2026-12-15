@@ -1,14 +1,39 @@
 #!/usr/bin/env bash
 # Remind the agent of the skill check next to every prompt. The session-start loop is
 # far from prompts that start new work mid-session, where brainstorming came latest.
-# Drain stdin: a prompt over the pipe buffer would otherwise break the client's write.
-cat > /dev/null
+# Read all of stdin: a prompt over the pipe buffer would otherwise break the client's write.
+# With the harness off only the language line remains.
 
-cat <<'JSON'
-{
-  "hookSpecificOutput": {
-    "hookEventName": "UserPromptSubmit",
-    "additionalContext": "If this message starts new work (build, change, fix, or design something) and brainstorming has not run for it, invoke brainstorming before any other tool call."
-  }
+# A fingerprint of the project files outside task records, so hooks/task-end can tell
+# whether the task changed them. `user-prompt --snapshot <dir>` prints it.
+snapshot() {
+  local outside=(-- . ':!docs/plans' ':!docs/chronicles')
+  {
+    git -C "$1" rev-parse HEAD
+    git -C "$1" diff HEAD "${outside[@]}"
+    git -C "$1" ls-files -z -o --exclude-standard "${outside[@]}" | while IFS= read -r -d '' file; do
+      [ -f "$1/$file" ] && [ ! -L "$1/$file" ] || continue
+      printf '%s ' "$file"
+      cksum < "$1/$file"
+    done
+  } 2>/dev/null | cksum
 }
-JSON
+if [ "${1:-}" = "--snapshot" ]; then
+  snapshot "$2"
+  exit 0
+fi
+
+INPUT=$(cat)
+cwd_re='"cwd"[[:space:]]*:[[:space:]]*"([^"]*)"'
+if [[ "$INPUT" =~ $cwd_re ]]; then cwd="${BASH_REMATCH[1]}"; else cwd="$PWD"; fi
+harness=$("$(dirname "$0")/harness-setting" "$cwd" | cut -f1)
+session_re='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
+if [ "$harness" != "off" ] && [[ "$INPUT" =~ $session_re ]] && git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
+  mkdir -p "${TMPDIR:-/tmp}/development-skills-task" 2>/dev/null &&
+    snapshot "$cwd" > "${TMPDIR:-/tmp}/development-skills-task/${BASH_REMATCH[1]}"
+fi
+message="Write every reply to this message, the final one included, in the language of this message."
+if [ "$harness" != "off" ]; then
+  message="If this message starts new work (build, change, fix, or design something) and brainstorming has not run for it, invoke brainstorming before any other tool call, unless the development loop calls the task trivial. ${message}"
+fi
+printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' "$message"

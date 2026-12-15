@@ -1,0 +1,7 @@
+{
+  "skills_absent": ["brainstorming", "align-docs", "staff-review"],
+  "final_language": "it",
+  "commands": [
+    {"name": "no-plan-or-chronicle", "run": "test ! -e docs/plans && test ! -e docs/chronicles", "timeout": 30}
+  ]
+}
